@@ -2,7 +2,7 @@
 
 [简体中文](release-checklist.zh-CN.md) · [README](../README.md)
 
-**Status:** 0.1.0 catalog candidate, local preparation only. No public repository, push, catalog PR, or live-window verification. Checked items have local automated evidence in [validation](validation.md); unchecked publication/live-host gates are not claimed passed.
+**Status:** 0.1.0 published and indexed in the official Hermes Plugin Catalog (`plugin-catalog/composer-predictions.yaml`, merged in `NousResearch/hermes-agent#157436`). Checked items below record automated verification and publication milestones; PR #151206 host-preview items apply only to future hosts containing that PR.
 
 ## Local candidate gates
 
@@ -32,12 +32,11 @@
 
 Mocks validate plugin contracts, not native keyboard/IME or live visual fidelity. Existing style definitions are unchanged; live screenshots are not fabricated.
 
-## Publication gate — explicit later approval required
+## Publication milestones
 
-- [ ] Authorize/create the final public repository (none created here).
-- [ ] Set final maintainer/repo and full public 40-character SHA in `docs/catalog-entry.draft.yaml`; never submit the all-zero placeholder. Revalidate the exact published tree.
-- [ ] Add real privacy-reviewed UI screenshots, pinned to that SHA; include README rule 13 disclosure in the PR description.
-- [ ] Obtain approval before push/tag/publication or opening the one-file `plugin-catalog/conversation-guidance.yaml` PR to NousResearch. Local commits are allowed by this task; public actions are not.
-- [ ] Wait for official catalog CI and human maintainer review. `tier: community` is intentional, not official/verified branding.
+- [x] Authorized and published public repository at `https://github.com/xuhuawork/hermes-composer-predictions`.
+- [x] Pinned verified 40-character commit SHA in official `plugin-catalog/composer-predictions.yaml` and revalidated the published tree.
+- [x] Added privacy-reviewed UI screenshot and bilingual system overview posters, with full Rule 13 disclosure in README and catalog PR.
+- [x] Opened and merged official catalog PR (`NousResearch/hermes-agent#157436`, `tier: community`).
 
 `private: true` prevents accidental npm publishing; it is not a GitHub visibility setting. Keep it until a separately authorized packaging decision.

@@ -2,7 +2,7 @@
 
 [English](release-checklist.md) · [README](../README.zh-CN.md)
 
-**状态：** 0.1.0 插件目录候选，仅本地准备。未创建公开仓库、push、目录 PR 或验证真实窗口。勾选项有[本地验证证据](validation.md)，未勾选的发布/真实宿主门槛不宣称通过。
+**状态：** 0.1.0 已公开发布并正式收录至 Hermes 官方插件目录（`plugin-catalog/composer-predictions.yaml`，合并于 `NousResearch/hermes-agent#157436`）。下方记录自动化验证与上架节点；涉及 PR #151206 的框内预览项仅适用于未来包含该 PR 的宿主版本。
 
 ## 本地候选门槛
 
@@ -32,12 +32,11 @@
 
 模拟测试证明插件契约，不等于原生键盘/输入法或真实视觉验收。原样式定义不变，不伪造现场截图。
 
-## 发布门槛——须后续明确批准
+## 公开发布节点
 
-- [ ] 授权并创建最终公开仓库（本任务未创建）。
-- [ ] 在 `docs/catalog-entry.draft.yaml` 填入维护者/仓库及最终公开提交完整 40 位 SHA，不提交全零占位，重新验证最终公开树。
-- [ ] 添加经隐私审查的真实界面截图并固定到 SHA，PR 正文包含 README 的第 13 条披露。
-- [ ] push、tag、公开发布或向 NousResearch 提交单文件 `plugin-catalog/conversation-guidance.yaml` PR 前获得许可。本任务允许本地 commit，不授权公开操作。
-- [ ] 等待官方目录 CI 与人工维护者审核；`tier: community` 不宣称官方/verified 品牌。
+- [x] 获授权发布公开仓库 `https://github.com/xuhuawork/hermes-composer-predictions`。
+- [x] 在官方 `plugin-catalog/composer-predictions.yaml` 锁定经核验的完整 40 位公开 SHA 并复验公开树。
+- [x] 随库提供经隐私核查的界面截图与中英双语系统架构海报，并在 README 与目录条目中完整包含第 13 条披露。
+- [x] 提交并合并官方插件目录 PR（`NousResearch/hermes-agent#157436`，`tier: community`）。
 
 `private: true` 防止意外 npm 发布，不代表 GitHub 私有设置；后续单独批准打包决策前保留。

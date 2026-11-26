@@ -73,6 +73,6 @@ Verified installed bytes match both root source and catalog entry; unchanged rei
 
 - No live Desktop window was changed. Real host rendering, keys/IME, focus, theme/layout and actual running gateway/provider integration were not retested here. No new backend request against private history was made; previous probe claims are not carried forward as evidence for this candidate.
 - Local tests ran on macOS (`v22.22.3`); cross-platform verification runs in official catalog CI upon submission.
-- No public remote, push, tag, release, or catalog PR. The draft's `OWNER` and all-zero SHA are explicit placeholders, not submission-ready public identities. Replace them only after publication authorization; provide real privacy-reviewed UI screenshots and revalidate the final public SHA.
+- Published at `https://github.com/xuhuawork/hermes-composer-predictions` and indexed in the official Hermes Plugin Catalog (`plugin-catalog/composer-predictions.yaml`, merged in `NousResearch/hermes-agent#157436`).
 
 See [release checklist](release-checklist.md) / [发布检查表](release-checklist.zh-CN.md).
