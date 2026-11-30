@@ -12,7 +12,7 @@
 | Missing `setDraft` | Disabled chips and upgrade hint, never private DOM/events. |
 | Native gray preview | Desktop containing PR #151206; optional `setPredictions` and `clearPredictions`. Not implied by the CLI version. |
 | Generation | Existing host gateway `session.history` then one `llm.oneshot`, task `composer_predictions`, active session/profile; timeout 150000ms. |
-| Persistent identity | Internal ID `conversation-guidance`, English default / optional `zh-CN`, enabled switch via `ctx.storage`. |
+| Persistent identity | Internal ID `conversation-guidance`; only the enabled switch is stored. Chinese/English controls follow the user's prose. |
 
 The manifest/catalog floor `>=0.23.0` is a conservative released CLI/catalog baseline, not a promise of native-preview availability or the earliest Desktop version. The CLI alone cannot host the UI. Working generation also requires the gateway's `llm.oneshot` route and configured model.
 
@@ -20,7 +20,7 @@ The manifest/catalog floor `>=0.23.0` is a conservative released CLI/catalog bas
 
 The plugin publishes `{ sessionId, profile, connectionId, suggestions }` only when all scope fields are nonempty strings. Results are discarded after superseded requests or identity changes; old results are never relabeled with a new scope. It retains the **exact** opaque `ComposerPredictionHandle` object returned by the host, never copies/serializes it and never passes a session string to `clearPredictions`. Declined (`null`) publication leaves an existing owned handle intact. Clear occurs on regeneration, disable, session/profile/connection changes, unmount/hot reload. Old-handle cleanup cannot target another publisher's newer preview under the SDK contract.
 
-The host implements **Tab** wraparound / **ArrowRight** accept into an editable draft / **Escape** hide. Shift+Tab keeps focus navigation. It owns empty-draft, visible/focused/idle receiving composer, IME and slash/mention menu eligibility. No eligible preview means normal keys remain untouched. Acceptance never sends. Missing `setPredictions`, incomplete scope, or a declined publication does not affect three bottom chips/click insertion. Plugin reload cannot add a missing host API. Actual native keyboard/IME behavior still needs live-host verification.
+The host implements **Tab** wraparound / **ArrowRight** accept into an editable draft / **Escape** hide. Shift+Tab keeps focus navigation. It owns empty-draft, visible/focused/idle receiving composer, IME and slash/mention menu eligibility. No eligible preview means normal keys remain untouched. Acceptance never sends. The bottom chips work independently of native preview. A background tab cannot own the visible strip. If more than one composer is visible and the bottom slot cannot identify its pane, generation and draft insertion pause rather than guessing the destination.
 
 ## Draft replacement protection
 
@@ -31,10 +31,10 @@ If `getDraft` exists it is awaited before each write. A nonempty different draft
 1. After a completed assistant turn (also eligible session open/manual refresh), read the current session history via the existing gateway.
 2. Select the latest six nonempty visible user/assistant messages, capped at 12,000 message-text characters, favoring recent text. Exclude system/tool messages and hidden reasoning.
 3. Make one auxiliary model request per generation: `llm.oneshot`, `task: 'composer_predictions'`, session/profile, timeout 150000ms. Context plus instructions goes to the host-configured provider; normal provider costs/retention apply. Instructions/formatting are outside the text cap.
-4. Filter up to three suggestions and discard stale results. Interface-language changes do not request new suggestions.
+4. Keep up to four useful suggestions and discard stale results. The short label does not truncate the inserted draft.
 5. Only clicking/accepting writes a draft, never history or an automatically sent turn. `getDraft` reads the current draft locally for confirmation, not model context.
 
-No credential-file/store reads, direct third-party network client, external telemetry, runtime shell execution, background processes, self-updater, or extra backend tools/hooks/middleware/env. Only locale/enabled persist; suggestions/handles/confirmations are in memory. The manual installer writes a selected plugin file, receipt and conflict backups only; unrelated data/preferences remain. Visible secrets are **not redacted**. Disabling stops new requests but cannot cancel already-issued calls or their cost. Host diagnostics/provider retention remain outside the plugin's control.
+No credential-file/store reads, direct third-party network client, external telemetry, runtime shell execution, background processes, self-updater, or extra backend tools/hooks/middleware/env. Only the enabled switch persists; suggestions/handles/confirmations are in memory. The manual installer writes a selected plugin file, receipt and conflict backups only; unrelated data/preferences remain. Visible secrets are **not redacted**. Disabling stops new requests but cannot cancel already-issued calls or their cost. Host diagnostics/provider retention remain outside the plugin's control.
 
 ## Troubleshooting
 

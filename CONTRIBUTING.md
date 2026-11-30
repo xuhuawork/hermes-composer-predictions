@@ -2,7 +2,7 @@
 
 ## English
 
-This is a standalone plugin, not a Hermes core patch. Version 0.1.0 remains private pending publication approval. Use local changes for now; no remote repository or issue-tracker URL is advertised.
+This standalone plugin is maintained at [xuhuawork/hermes-composer-predictions](https://github.com/xuhuawork/hermes-composer-predictions). Host SDK changes belong upstream.
 
 ### Set up and verify
 
@@ -33,7 +33,7 @@ Do not include private paths, history, credentials, or user screenshots in examp
 
 ## 简体中文
 
-这是独立插件，不是 Hermes 核心补丁。0.1.0 在获批发布前保持私有。目前以本地修改为主，不提供虚构的远程仓库或问题跟踪地址。
+本插件由 [xuhuawork/hermes-composer-predictions](https://github.com/xuhuawork/hermes-composer-predictions) 独立维护；宿主 SDK 修改请提交上游。
 
 ### 环境与验证
 

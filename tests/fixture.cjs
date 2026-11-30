@@ -9,7 +9,7 @@ const { JSDOM } = require('jsdom')
 const { transformSync } = require('esbuild')
 
 const HISTORY = { messages: [{ role: 'user', text: 'Please review the implementation.' }, { role: 'assistant', text: 'The implementation is ready for review.' }] }
-const TEXTS = ['Explain the changes', 'Add regression tests', 'Review the edge cases']
+const TEXTS = ['Explain the changes', 'Add regression tests', 'Review the edge cases', 'Check narrow-window compatibility']
 const output = (texts = TEXTS) => ({ text: JSON.stringify({ suggestions: texts.map(text => ({ text, kind: 'ask' })) }) })
 function deferred() {
   let resolve, reject
@@ -23,6 +23,20 @@ function atom(value) {
 const fixtureGroups = new WeakMap()
 async function fixture(t, options = {}) {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost' })
+  // jsdom has no layout engine. Supply layout only for our own mounted slot roots.
+  const layouts = new Map(), resizeObservers = new Set()
+  dom.window.ResizeObserver = class {
+    constructor(update) { this.update = update }
+    observe() { resizeObservers.add(this) }
+    disconnect() { resizeObservers.delete(this) }
+  }
+  const rect = dom.window.HTMLElement.prototype.getBoundingClientRect
+  dom.window.HTMLElement.prototype.getBoundingClientRect = function () {
+    if (!this.hasAttribute('data-prediction-surface')) return rect.call(this)
+    const visible = layouts.get(this.parentElement?.id) !== false
+    return new dom.window.DOMRect(0, 0, visible ? 640 : 0, visible ? 32 : 0)
+  }
+  if (options.primaryHidden) layouts.set('root', false)
   if (!fixtureGroups.has(t)) {
     const prior = { window: global.window, document: global.document, act: global.IS_REACT_ACT_ENVIRONMENT }
     const cleanups = []
@@ -37,9 +51,10 @@ async function fixture(t, options = {}) {
   global.IS_REACT_ACT_ENVIRONMENT = true
   const storage = options.storage || new Map()
   const calls = [], previews = [], notifications = [], drafts = new Map([['session-1', 'existing draft']]), sends = [], insertions = [], events = new Map()
-  const active = atom('session-1'), profile = atom('default'), connectionId = atom('local'), gateway = atom({ status: 'connected' })
+  const active = atom('session-1'), profile = atom('default'), connectionId = atom('local'), gateway = atom(options.gatewayState === undefined ? 'open' : options.gatewayState)
   const state = { activeSessionId: active }
   if (options.optionalAtoms !== false) Object.assign(state, { profile, connectionId, gateway })
+  if (options.focused) Object.assign(state, { focusedSessionId: atom(options.focused), focusedSessionOwner: atom({ profile: 'default', connectionId: 'local' }) })
   const composer = {
     setDraft: async (...args) => { insertions.push(args); if (options.setDraft) return options.setDraft(...args); drafts.set(args[0], args[1]); return true },
     setPredictions: data => {
@@ -70,9 +85,8 @@ async function fixture(t, options = {}) {
   const sdk = {
     atom: value => { const result = atom(value); atoms.push(result); return result }, host, cn: (...values) => values.filter(Boolean).join(' '), COMPOSER_AREAS: { bottom: 'composer.bottom' }, haptic() {},
     useValue: value => React.useSyncExternalStore(value.subscribe, value.get),
-    Switch: props => React.createElement('button', { role: 'switch', 'aria-checked': props.checked, 'aria-label': props['aria-label'], onClick: () => props.onCheckedChange(!props.checked) }),
     Tip: props => {
-      if (props.children?.props.style) chipStyles.push(props.children.props.style)
+      if (props.children?.props['data-prediction-chip'] !== undefined) chipStyles.push(props.children.props.style)
       return React.createElement('span', { 'data-testid': 'tooltip-wrapper' }, props.children, React.createElement('span', { hidden: true, 'data-testid': 'tooltip-content' }, props.label))
     }
   }
@@ -101,16 +115,26 @@ async function fixture(t, options = {}) {
     await unmount()
     dom.window.close()
   })
-  await act(() => root.render(React.createElement(React.Fragment, null, ...contributions.map(c => c.render?.()))))
+  let mountKey = 0
+  const mount = () => act(() => root.render(React.createElement(React.Fragment, { key: ++mountKey }, ...contributions.map(c => c.render?.()))))
+  await mount()
+  const mountAnother = async (id, visible = true) => {
+    const el = dom.window.document.createElement('div'); el.id = id; dom.window.document.body.append(el)
+    layouts.set(id, visible)
+    const extra = createRoot(el)
+    fixtureGroups.get(t).push(async () => { await act(() => extra.unmount()); el.remove() })
+    await act(() => extra.render(React.createElement(React.Fragment, null, ...contributions.map(c => c.render?.()))))
+  }
+  const visible = (id, value) => act(() => { layouts.set(id, value); for (const observer of resizeObservers) observer.update() })
   return {
-    guidance: atoms[0], chipStyles,
+    guidance: atoms[0], chipStyles, mountAnother, visible,
     host, active, profile, connectionId, gateway, storage, calls, previews, notifications, drafts, sends, insertions, events,
-    exports: module.exports, contributions, act, unmount, document: dom.window.document,
+    exports: module.exports, contributions, act, unmount, remount: mount, document: dom.window.document,
     text: () => dom.window.document.body.textContent,
     button: text => [...dom.window.document.querySelectorAll('button')].find(button => button.textContent === text),
     click: async button => { if (!button) throw new Error('Expected button is absent'); await act(() => button.click()) },
     toggle: async () => act(() => dom.window.document.querySelector('[role="switch"]').click()),
-    locale: async value => act(() => { const select = dom.window.document.querySelector('select'); select.value = value; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })) }),
+
     complete: async (overrides = {}) => act(() => { for (const callback of events.get('message.complete') || []) callback({ session_id: active.get(), payload: { status: 'complete', text: 'done' }, ...overrides }) }),
     retry: async () => act(() => dom.window.document.querySelector('[aria-label="Regenerate predictions"], [aria-label="重新生成预测"]').click())
   }

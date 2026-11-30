@@ -1,8 +1,20 @@
 # Changelog
 
-## 0.1.0 — Unreleased candidate
+## 0.2.0 — 2026-12-01
 
-Private pending publication approval. No release date or published artifact is claimed.
+- **Choose by intent, not by a truncated sentence.** Up to four short labels cover useful next steps such as clarification, refinement, action or verification. Hover for the full prompt; click to put it in the draft, never to send it.
+- **Suggestions follow your latest message.** An English assistant reply or a restored session summary no longer overrides the language you used.
+- **Refresh without a blank strip.** The previous choices stay visible but disabled while replacements are generated. Once ready, the old set fades out in 60 ms and the new one fades in over 80 ms. This 140 ms is the visual transition, not model latency. First-entry timing is unchanged; reduced-motion mode skips the animation.
+- **Return to the right conversation.** Reopening an unchanged turn can reuse validated suggestions without another model call. Switching panes, editing history or reconnecting cannot insert a stale result into a different draft.
+
+- **短标签选方向，完整提示词填草稿。** 每组最多四条，按当前任务给出追问、精修、执行或验证建议。悬停可读全文，点击只填入，不自动发送。
+- **跟随你最近一条消息的语言。** 即使助手用英文回复，或恢复会话时带有英文摘要，也不会盖过你刚用的语言。
+- **「换一组」不再先清空。** 模型生成时，旧建议保留但不可误点；新组就绪后，旧组用 60 毫秒淡出，新组用 80 毫秒淡入。140 毫秒只指视觉交接，不含模型等待。首次入场节奏不变；开启「减少动态效果」后直接切换。
+- **回到原会话，不必重复等。** 同一轮历史未变时，可复用已校验的建议，不再调用模型；切换分屏、编辑历史或重连后，迟到的结果不会填错草稿。
+
+## 0.1.0 — Initial catalog release
+
+Published in the Hermes community catalog (NousResearch/hermes-agent#157436). The notes below record the original candidate scope.
 
 ### Candidate scope
 
@@ -20,9 +32,9 @@ Private pending publication approval. No release date or published artifact is c
 
 The standalone candidate is not yet live-window verified. Mocked tests are not evidence of native keyboard, IME, or preview behavior. Those require host API support and manual validation before release claims.
 
-## 0.1.0 — 未发布候选版本
+## 0.1.0 — 首次目录发行
 
-获批发布前保持私有；不宣称已有发布日期或已发布产物。
+已收录至 Hermes 社区插件目录（NousResearch/hermes-agent#157436）。以下保留当时的候选版本记录。
 
 ### 候选范围
 

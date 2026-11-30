@@ -2,7 +2,11 @@
 
 This records actual local candidate-preparation commands, not a public release or live-window acceptance. 本页为真实本地命令证据，不代表公开发布或真实窗口验收。
 
-## Automated checks / 自动检查
+## v0.2.0
+
+`npm run check`: 104 passed, 0 failed, 0 skipped. `hermes plugins validate . --json`: passed. These are automated checks, not live Desktop visual acceptance.
+
+## v0.1.0 archived checks / 旧版自动检查
 
 - Node.js `v22.22.3`; specified official CLI interpreter reports Python `3.11.3`. The validator prepares its own isolated managed runtime inside the sandbox home.
 - `npm run build`: generated plain-text `desktop/plugin.js` from root `plugin.js`.
