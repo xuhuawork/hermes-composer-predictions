@@ -160,6 +160,9 @@ npm run check
 
 ---
 
+> **Also available for DeepSeek Harness:** [**dsh-composer-predictions**](https://github.com/xuhuawork/dsh-composer-predictions) — natively re-engineered on Cordis + Typert with the same unified `I✦` icon language and `0B` prompt-cache drift architecture.  
+> **同时提供 DeepSeek Harness 原生版：** [**dsh-composer-predictions**](https://github.com/xuhuawork/dsh-composer-predictions) — 沿用同一套 `I✦` 视觉符号语言与 `0B` 主会话缓存零损耗架构。
+
 ⭐ If **Hermes Composer Predictions** helps you judge faster and keep your vibe-coding flow unbroken, a star on [GitHub](https://github.com/xuhuawork/hermes-composer-predictions) is warmly appreciated!  
 ⭐ 如果这个小插件帮你留住了 Vibe Coding 的连贯心流，欢迎在 [GitHub](https://github.com/xuhuawork/hermes-composer-predictions) 点一颗 Star 支持！
 

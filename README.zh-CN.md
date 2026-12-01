@@ -61,6 +61,8 @@ hermes plugins install composer-predictions
 
 ---
 
+> **同时提供 DeepSeek Harness 原生版：** [**dsh-composer-predictions**](https://github.com/xuhuawork/dsh-composer-predictions) — 基于本插件架构二次开发，沿用同一套 `I✦` 图标与 `0B` 主会话缓存零损耗设计。
+
 ⭐ 如果 **Hermes Composer Predictions** 帮你留住了 Vibe Coding 的连贯心流，欢迎在 [GitHub](https://github.com/xuhuawork/hermes-composer-predictions) 点一颗 Star 支持！
 
 ## 许可证
