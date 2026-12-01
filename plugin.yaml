@@ -1,5 +1,5 @@
 name: conversation-guidance
-version: "0.2.0"
+version: "0.3.0"
 description: Context-aware next-step prompts for Hermes Desktop. Click to edit, never auto-send.
 # Conservative released CLI/catalog baseline, not a native-preview feature gate.
 # Desktop support is detected through the public composer APIs at runtime.

@@ -3,7 +3,9 @@
 **Faster judgment, sharper follow-up prompts, unbroken vibe-coding flow for Hermes Desktop.**  
 **为 Hermes Desktop 打造：判断更快、提示更准、让 Vibe Coding 心流不断档的下一步建议插件。**
 
-[**Official Plugin Page · 官方插件页**](https://hermes-agent.nousresearch.com/docs/plugins/composer-predictions) · [**Merged Catalog PR (#157436)**](https://github.com/NousResearch/hermes-agent/pull/157436) · [**v0.2.0 Release**](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.2.0) · [**English ↓**](#english) · [**简体中文 ↓**](#简体中文)
+[**Official Plugin Page · 官方插件页**](https://hermes-agent.nousresearch.com/marketplace/composer-predictions) · [**Merged Catalog PR (#157436)**](https://github.com/NousResearch/hermes-agent/pull/157436) · [**v0.3.0 Release**](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.0) · [**⭐ Star on GitHub**](https://github.com/xuhuawork/hermes-composer-predictions) · [**English ↓**](#english) · [**简体中文 ↓**](#简体中文)
+
+[![GitHub Stars](https://img.shields.io/github/stars/xuhuawork/hermes-composer-predictions?style=social)](https://github.com/xuhuawork/hermes-composer-predictions) [![Feedback & Issues](https://img.shields.io/badge/Feedback-GitHub%20Issues-2563eb)](https://github.com/xuhuawork/hermes-composer-predictions/issues) [![Sister Plugin](https://img.shields.io/badge/DeepSeek%20Harness-Sister%20Plugin-4d6bfe)](https://github.com/xuhuawork/dsh-composer-predictions)
 
 ![Hermes Composer Predictions interactive demo (shimmer → hover tooltip → click-to-draft → 5s overwrite guard → refresh)](./docs/demo/composer-predictions.gif)
 
@@ -27,6 +29,12 @@ hermes plugins install composer-predictions
 <a id="english"></a>
 
 ## English
+
+### What's new in v0.3.0
+
+- **Keyboard shortcuts (`Option/Alt + 1..4` & `Option/Alt + R`):** Stage any suggestion straight into the editable composer without leaving the keyboard (still protected by the 5s overwrite guard and never auto-sends), or press `Option/Alt + R` to fetch a fresh set. Hover tooltips show the shortcut for each chip.
+- **Smoother 60fps micro-motion:** Refined `220ms` staggered chip cascade, subtle hover micro-lift, gentle breathing pulse while refreshing, and continuous smooth refresh spin (honors `prefers-reduced-motion`).
+- **Interactive demo & 2:1 marketplace artwork:** Added an animated workflow GIF and dedicated right-masked glass key art for the Hermes Marketplace page.
 
 ### What changed in v0.2.0
 
@@ -89,6 +97,12 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 <a id="简体中文"></a>
 
 ## 简体中文
+
+### v0.3.0 更新亮点
+
+- **纯键盘快捷键（`Option/Alt + 1~4` & `Option/Alt + R`）：** 双手不用离开键盘即可将对应预测填入可编辑输入框（同样受 5 秒防误覆盖锁保护、绝不自动发送），按 `Option/Alt + R` 一键换一组；悬停气泡同步显示对应快捷键提示。
+- **60fps 丝滑微动效：** 升级 `220ms` 逐枚级联入场、悬停微上浮与按压回弹、刷新期柔和呼吸过渡与平滑旋转（完整尊重「减少动态效果」）。
+- **交互演示动图与官网专属封面：** 新增 20fps 实机交互演示 GIF 与面向 Hermes 官方市场右侧蒙版定制的 2:1 玻璃棱镜封面。
 
 ### v0.2.0 更新了什么
 

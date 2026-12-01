@@ -2,6 +2,8 @@
 
 > 主文档 [`README.md`](README.md) 现已采用**同页中英双语**排版（便于在 [Hermes 官方插件目录页](https://hermes-agent.nousresearch.com/docs/plugins/composer-predictions) 直接同屏阅读中英文）。本文件同步保留完整中文内容以兼容既有链接。
 
+[![GitHub Stars](https://img.shields.io/github/stars/xuhuawork/hermes-composer-predictions?style=social)](https://github.com/xuhuawork/hermes-composer-predictions) [![反馈与建议](https://img.shields.io/badge/反馈与建议-GitHub%20Issues-2563eb)](https://github.com/xuhuawork/hermes-composer-predictions/issues) [![DeepSeek 姐妹插件](https://img.shields.io/badge/DeepSeek%20Harness-原生姐妹插件-4d6bfe)](https://github.com/xuhuawork/dsh-composer-predictions)
+
 ![Hermes Composer Predictions 实机功能动态演示（流光加载 → 悬停全文 → 点击填草稿 → 5 秒防误覆盖 → 换一组）](./docs/demo/composer-predictions.gif)
 
 ```sh
@@ -17,6 +19,11 @@ hermes plugins install composer-predictions
   <img src="./docs/posters/poster-zh-cn.png" alt="Hermes Composer Predictions — 从短标签到可编辑草稿（中文版）" width="49%" />
   <img src="./docs/posters/poster-en.png" alt="Hermes Composer Predictions — Short labels and editable draft (English)" width="49%" />
 </p>
+
+## v0.3.0 更新亮点
+
+- **纯键盘快捷键（`Option/Alt + 1~4` & `Option/Alt + R`）：** 双手不离键盘即可填入对应预测草稿（完整受 5 秒防误覆盖锁保护、绝不自动发送），按 `Option/Alt + R` 一键换一组；悬停气泡同步显示快捷键提示。
+- **60fps 丝滑微动效：** 升级 `220ms` 逐枚错落入场、悬停微上浮、刷新期柔和呼吸过渡与平滑旋转（尊重系统「减少动态效果」）。
 
 ## v0.2.0 更新了什么
 

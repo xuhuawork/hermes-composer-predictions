@@ -295,8 +295,20 @@ function PredictionToggle({ enabled, copy, showLoading, onToggle }) {
   })
 }
 
+function shortcutModifier() {
+  try {
+    return /mac|iphone|ipad/i.test(globalThis.navigator?.platform || globalThis.navigator?.userAgent || '') ? '⌥' : 'Alt+'
+  } catch {
+    return 'Alt+'
+  }
+}
+
 function SuggestionButton({ suggestion, index, pending, copy, sessionId, currentTurn, confirmation }) {
   const supported = typeof host.composer?.setDraft === 'function'
+  const mod = shortcutModifier()
+  const hint = copy.insertHint.includes('点击填入输入框')
+    ? `点击填入输入框（${mod}${index + 1}），可编辑后再发送`
+    : `Click to insert (${mod}${index + 1}). Edit before sending.`
   return jsx(Tip, {
     side: 'top',
     style: tipStyle,
@@ -314,7 +326,7 @@ function SuggestionButton({ suggestion, index, pending, copy, sessionId, current
         jsx('span', { children: suggestion.prompt }),
         jsx('span', {
           style: { fontSize: '10px', fontWeight: 400, opacity: 0.7 },
-          children: supported ? copy.insertHint : copy.unsupported
+          children: supported ? hint : copy.unsupported
         })
       ]
     }),
@@ -325,7 +337,7 @@ function SuggestionButton({ suggestion, index, pending, copy, sessionId, current
       disabled: !supported || pending,
       title: supported ? undefined : copy.unsupported,
       style: {
-        '--prediction-delay': `${index * 24}ms`,
+        '--prediction-delay': `${index * 28}ms`,
         maxWidth: '100%',
         whiteSpace: 'normal',
         overflowWrap: 'anywhere',
@@ -363,23 +375,25 @@ const stripCSS = `
   }
   [data-prediction-refresh][aria-disabled="true"] { cursor: default; }
   @keyframes hermes-predictions-turn { to { transform: rotate(360deg); } }
-  @keyframes hermes-predictions-resolve { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes hermes-predictions-resolve { from { opacity: 0; translate: 0 5px; scale: .97; } to { opacity: 1; translate: 0 0; scale: 1; } }
+  @keyframes hermes-predictions-breathe { 0%, 100% { opacity: .55; } 50% { opacity: .82; } }
   @media (prefers-reduced-motion: reduce) {
     [data-composer-predictions] button { transition: none; }
   }
   @media (prefers-reduced-motion: no-preference) {
     [data-composer-predictions] button {
-      transition: background-color 140ms ease-out, color 140ms ease-out, scale 100ms ease-out;
+      transition: background-color 160ms cubic-bezier(.22,1,.36,1), color 160ms cubic-bezier(.22,1,.36,1), border-color 160ms cubic-bezier(.22,1,.36,1), translate 160ms cubic-bezier(.22,1,.36,1), scale 100ms ease-out;
     }
-    [data-composer-predictions] button:not(:disabled):not([aria-disabled="true"]):active { scale: .96; }
+    [data-composer-predictions] [data-prediction-chip]:hover:not(:disabled) { translate: 0 -1px; }
+    [data-composer-predictions] button:not(:disabled):not([aria-disabled="true"]):active { scale: .965; }
     [data-composer-predictions] [data-prediction-refresh] {
-      animation: hermes-predictions-resolve 160ms ease-out backwards;
+      animation: hermes-predictions-resolve 180ms cubic-bezier(.22,1,.36,1) backwards;
     }
     [data-composer-predictions] [data-prediction-refresh][aria-disabled="true"] svg {
-      animation: hermes-predictions-turn 1.2s linear infinite;
+      animation: hermes-predictions-turn 950ms cubic-bezier(.45,.05,.55,.95) infinite;
     }
     [data-composer-predictions] [data-prediction-chip] {
-      animation: hermes-predictions-resolve 180ms cubic-bezier(.16,1,.3,1) var(--prediction-delay, 0ms) backwards;
+      animation: hermes-predictions-resolve 220ms cubic-bezier(.22,1,.36,1) var(--prediction-delay, 0ms) backwards;
     }
   }
   [data-prediction-loading-label] {
@@ -389,14 +403,14 @@ const stripCSS = `
   [data-prediction-loading-label]::before { content: attr(data-label); }
   [data-prediction-loading-label="on"] { opacity: 1; }
   @media (prefers-reduced-motion: no-preference) {
-    [data-prediction-loading-label] { transition: opacity 60ms ease-in; }
-    [data-prediction-loading-label="on"] { transition: opacity 100ms ease-out; }
+    [data-prediction-loading-label] { transition: opacity 80ms ease-in; }
+    [data-prediction-loading-label="on"] { transition: opacity 140ms ease-out; }
     @starting-style { [data-prediction-loading-label="on"] { opacity: 0; } }
   }
-  @keyframes hermes-predictions-out { from { opacity: 1 } to { opacity: .32 } }
-  @keyframes hermes-predictions-in { from { opacity: .32 } to { opacity: 1 } }
+  @keyframes hermes-predictions-out { from { opacity: 1 } to { opacity: .28 } }
+  @keyframes hermes-predictions-in { from { opacity: .28 } to { opacity: 1 } }
   @media (prefers-reduced-motion: no-preference) {
-    [data-composer-predictions][data-swap="hold"] [data-prediction-chip] { animation: none; opacity: 1; }
+    [data-composer-predictions][data-swap="hold"] [data-prediction-chip] { animation: hermes-predictions-breathe 1.3s ease-in-out infinite; }
     [data-composer-predictions][data-swap="out"] [data-prediction-chip] { animation: hermes-predictions-out 60ms ease-in both; }
     [data-composer-predictions][data-swap="in"] [data-prediction-chip] { animation: hermes-predictions-in 80ms ease-out both; }
   }
@@ -625,6 +639,32 @@ function ConversationGuidance({ settings, cache, surfaces, owner }) {
   )
 
   const current = enabled && currentTurn()
+  const mod = shortcutModifier()
+
+  useEffect(() => {
+    if (typeof globalThis.addEventListener !== 'function' || !current || state.loading) return
+    const onKeyDown = event => {
+      if (!event?.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (event.code === 'KeyR') {
+        event.preventDefault?.()
+        haptic('tap')
+        void generate(activeSessionId, true)
+        return
+      }
+      const match = /^Digit([1-4])$/.exec(event.code || '')
+      if (match) {
+        const suggestion = state.suggestions[Number(match[1]) - 1]
+        if (suggestion) {
+          event.preventDefault?.()
+          haptic('tap')
+          void fillComposer(suggestion.prompt, activeSessionId, currentTurn, copy, confirmation)
+        }
+      }
+    }
+    globalThis.addEventListener('keydown', onKeyDown)
+    return () => globalThis.removeEventListener?.('keydown', onKeyDown)
+  }, [current, state.loading, state.suggestions, activeSessionId, currentTurn, copy, confirmation, generate])
+
   return jsxs('div', {
     'data-composer-predictions': '',
     'data-swap': state.phase ?? (state.loading && state.suggestions.length ? 'hold' : undefined),
@@ -662,7 +702,7 @@ function ConversationGuidance({ settings, cache, surfaces, owner }) {
       current ? state.suggestions.map((suggestion, index) =>
         jsx(SuggestionButton, { suggestion, index, pending: state.loading, copy, sessionId: activeSessionId, currentTurn, confirmation }, suggestion.id)) : null,
       current ? jsx(Tip, {
-        label: state.loading ? copy.loading : copy.regenerate,
+        label: state.loading ? copy.loading : `${copy.regenerate} (${mod}R)`,
         style: tipStyle,
         children: jsxs('button', {
           type: 'button', 'aria-label': copy.regenerate,
@@ -691,7 +731,7 @@ export default {
   name: 'Hermes Composer Predictions',
   defaultEnabled: true,
   register(ctx) {
-    trace('loaded', '0.2.0')
+    trace('loaded', '0.3.0')
     const cache = { entries: new Map(), gateway: null }
     const surfaces = createSurfaces()
     const settings = {

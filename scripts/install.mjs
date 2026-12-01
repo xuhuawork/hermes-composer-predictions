@@ -94,6 +94,7 @@ function main(args) {
   if (hash(readFileSync(target)) !== digest) throw new Error('Installation verification failed')
   console.log(`Installed and verified: ${target}`)
   console.log('Hermes Desktop normally hot-reloads this file. Fallback: Reload desktop plugins in the command palette.')
+  console.log('Star / feedback / updates: https://github.com/xuhuawork/hermes-composer-predictions')
 }
 
 try { main(process.argv.slice(2)) } catch (error) {
