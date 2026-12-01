@@ -4,6 +4,13 @@
 
 ![Hermes Composer Predictions 输入框下方建议栏](./docs/screenshots/composer-predictions.png)
 
+```sh
+# 通过 Hermes 官方插件目录一键安装（或在桌面端「技能与工具 → 插件」搜索 composer-predictions）
+hermes plugins install composer-predictions
+```
+
+> **4 枚意图短标签 · 仅填可编辑草稿（绝不自动发送）· 5 秒防误覆盖锁 · 0B 主会话缓存污染 · 零外部依赖 · 104/104 测试通过**
+
 <p align="center">
   <img src="./docs/posters/poster-zh-cn.png" alt="Hermes Composer Predictions — 从短标签到可编辑草稿（中文版）" width="49%" />
   <img src="./docs/posters/poster-en.png" alt="Hermes Composer Predictions — Short labels and editable draft (English)" width="49%" />

@@ -3,9 +3,17 @@
 **Faster judgment, sharper follow-up prompts, unbroken vibe-coding flow for Hermes Desktop.**  
 **为 Hermes Desktop 打造：判断更快、提示更准、让 Vibe Coding 心流不断档的下一步建议插件。**
 
-[**Official Plugin Page · 官方插件页**](https://hermes-agent.nousresearch.com/docs/plugins/composer-predictions) · [**Merged Catalog PR (#157436)**](https://github.com/NousResearch/hermes-agent/pull/157436) · [**Jump to English ↓**](#english) · [**跳至简体中文 ↓**](#简体中文)
+[**Official Plugin Page · 官方插件页**](https://hermes-agent.nousresearch.com/docs/plugins/composer-predictions) · [**Merged Catalog PR (#157436)**](https://github.com/NousResearch/hermes-agent/pull/157436) · [**v0.2.0 Release**](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.2.0) · [**English ↓**](#english) · [**简体中文 ↓**](#简体中文)
 
 ![Hermes Composer Predictions bar below the composer](./docs/screenshots/composer-predictions.png)
+
+```sh
+# Install from the Official Hermes Plugin Catalog (or via Desktop: Skills & Tools → Plugins)
+hermes plugins install composer-predictions
+```
+
+> **4 intent chips · Editable draft only (never auto-sends) · 5s overwrite lock · 0B prompt-cache drift · 0 runtime deps · 104/104 tests**  
+> **4 枚意图短标签 · 仅填可编辑草稿（绝不自动发送）· 5 秒防误覆盖锁 · 0B 主会话缓存污染 · 零外部依赖 · 104/104 测试通过**
 
 <p align="center">
   <img src="./docs/posters/poster-en.png" alt="Hermes Composer Predictions — Short labels and editable draft (English)" width="49%" />
