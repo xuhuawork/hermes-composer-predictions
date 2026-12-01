@@ -5,8 +5,8 @@
 ![Hermes Composer Predictions 输入框下方建议栏](./docs/screenshots/composer-predictions.png)
 
 <p align="center">
-  <img src="./docs/posters/poster-zh-cn.png" alt="Hermes Composer Predictions — 系统架构海报（中文版）" width="49%" />
-  <img src="./docs/posters/poster-en.png" alt="Hermes Composer Predictions — System Overview Poster (English)" width="49%" />
+  <img src="./docs/posters/poster-zh-cn.png" alt="Hermes Composer Predictions — 从短标签到可编辑草稿（中文版）" width="49%" />
+  <img src="./docs/posters/poster-en.png" alt="Hermes Composer Predictions — Short labels and editable draft (English)" width="49%" />
 </p>
 
 ## v0.2.0 更新了什么
