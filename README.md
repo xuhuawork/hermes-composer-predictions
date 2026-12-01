@@ -5,7 +5,7 @@
 
 [**Official Plugin Page · 官方插件页**](https://hermes-agent.nousresearch.com/docs/plugins/composer-predictions) · [**Merged Catalog PR (#157436)**](https://github.com/NousResearch/hermes-agent/pull/157436) · [**v0.2.0 Release**](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.2.0) · [**English ↓**](#english) · [**简体中文 ↓**](#简体中文)
 
-![Hermes Composer Predictions bar below the composer](./docs/screenshots/composer-predictions.png)
+![Hermes Composer Predictions interactive demo (shimmer → hover tooltip → click-to-draft → 5s overwrite guard → refresh)](./docs/demo/composer-predictions.gif)
 
 ```sh
 # Install from the Official Hermes Plugin Catalog (or via Desktop: Skills & Tools → Plugins)
@@ -14,6 +14,8 @@ hermes plugins install composer-predictions
 
 > **4 intent chips · Editable draft only (never auto-sends) · 5s overwrite lock · 0B prompt-cache drift · 0 runtime deps · 104/104 tests**  
 > **4 枚意图短标签 · 仅填可编辑草稿（绝不自动发送）· 5 秒防误覆盖锁 · 0B 主会话缓存污染 · 零外部依赖 · 104/104 测试通过**
+
+![Hermes Composer Predictions bar below the composer](./docs/screenshots/composer-predictions.png)
 
 <p align="center">
   <img src="./docs/posters/poster-en.png" alt="Hermes Composer Predictions — Short labels and editable draft (English)" width="49%" />

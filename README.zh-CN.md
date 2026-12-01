@@ -2,7 +2,7 @@
 
 > 主文档 [`README.md`](README.md) 现已采用**同页中英双语**排版（便于在 [Hermes 官方插件目录页](https://hermes-agent.nousresearch.com/docs/plugins/composer-predictions) 直接同屏阅读中英文）。本文件同步保留完整中文内容以兼容既有链接。
 
-![Hermes Composer Predictions 输入框下方建议栏](./docs/screenshots/composer-predictions.png)
+![Hermes Composer Predictions 实机功能动态演示（流光加载 → 悬停全文 → 点击填草稿 → 5 秒防误覆盖 → 换一组）](./docs/demo/composer-predictions.gif)
 
 ```sh
 # 通过 Hermes 官方插件目录一键安装（或在桌面端「技能与工具 → 插件」搜索 composer-predictions）
@@ -10,6 +10,8 @@ hermes plugins install composer-predictions
 ```
 
 > **4 枚意图短标签 · 仅填可编辑草稿（绝不自动发送）· 5 秒防误覆盖锁 · 0B 主会话缓存污染 · 零外部依赖 · 104/104 测试通过**
+
+![Hermes Composer Predictions 输入框下方建议栏](./docs/screenshots/composer-predictions.png)
 
 <p align="center">
   <img src="./docs/posters/poster-zh-cn.png" alt="Hermes Composer Predictions — 从短标签到可编辑草稿（中文版）" width="49%" />
