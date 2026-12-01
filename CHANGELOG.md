@@ -2,15 +2,17 @@
 
 ## 0.2.0 — 2026-12-01
 
-- **Choose by intent, not by a truncated sentence.** Up to four short labels cover useful next steps such as clarification, refinement, action or verification. Hover for the full prompt; click to put it in the draft, never to send it.
-- **Suggestions follow your latest message.** An English assistant reply or a restored session summary no longer overrides the language you used.
-- **Refresh without a blank strip.** The previous choices stay visible but disabled while replacements are generated. Once ready, the old set fades out in 60 ms and the new one fades in over 80 ms. This 140 ms is the visual transition, not model latency. First-entry timing is unchanged; reduced-motion mode skips the animation.
-- **Return to the right conversation.** Reopening an unchanged turn can reuse validated suggestions without another model call. Switching panes, editing history or reconnecting cannot insert a stale result into a different draft.
+**Decide your next step in one glance — 帮你一眼做下一步判断。**
 
-- **短标签选方向，完整提示词填草稿。** 每组最多四条，按当前任务给出追问、精修、执行或验证建议。悬停可读全文，点击只填入，不自动发送。
-- **跟随你最近一条消息的语言。** 即使助手用英文回复，或恢复会话时带有英文摘要，也不会盖过你刚用的语言。
-- **「换一组」不再先清空。** 模型生成时，旧建议保留但不可误点；新组就绪后，旧组用 60 毫秒淡出，新组用 80 毫秒淡入。140 毫秒只指视觉交接，不含模型等待。首次入场节奏不变；开启「减少动态效果」后直接切换。
-- **回到原会话，不必重复等。** 同一轮历史未变时，可复用已校验的建议，不再调用模型；切换分屏、编辑历史或重连后，迟到的结果不会填错草稿。
+- **Choose by intent, not truncated text:** After each reply, up to four untruncated short labels map out useful next moves—ask, refine, action, or verify. Hover to compare the full prompt; click inserts an editable draft and never auto-sends (5s two-click guard when a different draft exists).
+- **Cleaner strip, automatic language matching:** Removes the manual language dropdown and trims the left toggle to a compact `I✦` icon switch. Suggestions follow your latest message automatically, never overridden by English replies or restored session summaries.
+- **Zero-flicker refresh:** Clicking **New suggestions** keeps previous chips visible while generating, then swaps with a `60ms` fade-out and `80ms` fade-in (visual transition only; skipped under reduced motion).
+- **Instant reuse, strict draft isolation:** Reopening an unchanged turn reuses validated suggestions without another model call. Switching panes, editing history, or reconnecting guarantees late results never land in the wrong draft.
+
+- **短标签选方向，完整词填草稿：** 每轮回复后提供最多 4 枚无截断短标签，按当前任务覆盖追问、精修、执行与验证方向。悬停可对比两行完整提示词；点击仅填入可编辑草稿、绝不自动发送（已有不同草稿时 5 秒二次确认）。
+- **界面更克制，语言自动跟随：** 移除手动语言下拉框，左侧精简为 `I✦` 图标开关；建议语言自动跟随最近一条用户消息，不被英文回复或恢复摘要覆盖。
+- **「换一组」零闪烁交接：** 生成期间保留旧建议并防误点，新组就绪后以 `60ms` 淡出、`80ms` 淡入平滑替换（仅指视觉切换；遵循减少动态效果）。
+- **回到原会话免重复等，绝不串稿：** 重开未变动的同一轮会话直接复用已校验建议，省去重复调用；切换分屏、编辑历史或重连后，迟到结果绝不写入错误草稿。
 
 ## 0.1.0 — Initial catalog release
 
