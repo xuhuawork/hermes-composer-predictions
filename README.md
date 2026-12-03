@@ -3,9 +3,9 @@
 **Faster judgment, sharper follow-up prompts, unbroken vibe-coding flow for Hermes Desktop.**  
 **为 Hermes Desktop 打造：判断更快、提示更准、让 Vibe Coding 心流不断档的下一步建议插件。**
 
-[**Official Plugin Page · 官方插件页**](https://hermes-agent.nousresearch.com/marketplace/composer-predictions) · [**Merged Catalog PR (#157436)**](https://github.com/NousResearch/hermes-agent/pull/157436) · [**v0.3.0 Release**](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.0) · [**⭐ Star on GitHub**](https://github.com/xuhuawork/hermes-composer-predictions) · [**English ↓**](#english) · [**简体中文 ↓**](#简体中文)
+[**Official Plugin Page · 官方插件页**](https://hermes-agent.nousresearch.com/marketplace/composer-predictions) · [**Merged Catalog PR (#157436)**](https://github.com/NousResearch/hermes-agent/pull/157436) · [**v0.3.1 Release**](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1) · [**⭐ Star on GitHub**](https://github.com/xuhuawork/hermes-composer-predictions) · [**English ↓**](#english) · [**简体中文 ↓**](#简体中文)
 
-[![GitHub Stars](https://img.shields.io/github/stars/xuhuawork/hermes-composer-predictions?style=social)](https://github.com/xuhuawork/hermes-composer-predictions) [![Hermes Marketplace](https://img.shields.io/badge/Hermes%20Marketplace-Official%20Catalog-16a34a)](https://hermes-agent.nousresearch.com/marketplace/composer-predictions) [![Listed in Awesome Hermes Agent](https://img.shields.io/badge/Awesome%20Hermes%20EN-Listed-5476b2)](https://github.com/0xNyk/awesome-hermes-agent/blob/bff61e27034dd01c4c6153799b09d693541a5f0a/README.md#L356) [![Awesome Hermes ZH](https://img.shields.io/badge/Awesome%20Hermes-中文社区收录-f59e0b)](https://github.com/jefferyjob/awesome-hermes-agent-zh/blob/c56bf3353c46c71b4651df701dc64fab98684f1d/README.md#L357) [![Sister Plugin](https://img.shields.io/badge/DeepSeek%20Harness-Sister%20Plugin-4d6bfe)](https://github.com/xuhuawork/dsh-composer-predictions) [![Feedback & Issues](https://img.shields.io/badge/Feedback-GitHub%20Issues-2563eb)](https://github.com/xuhuawork/hermes-composer-predictions/issues)
+[![GitHub Stars](https://img.shields.io/github/stars/xuhuawork/hermes-composer-predictions?style=social)](https://github.com/xuhuawork/hermes-composer-predictions) [![Hermes Marketplace](https://img.shields.io/badge/Hermes%20Marketplace-Official%20Catalog-16a34a)](https://hermes-agent.nousresearch.com/marketplace/composer-predictions) [![Listed in Awesome Hermes Agent](https://img.shields.io/badge/Awesome%20Hermes%20EN-Listed-5476b2)](https://github.com/0xNyk/awesome-hermes-agent/blob/bff61e27034dd01c4c6153799b09d693541a5f0a/README.md#L356) [![Awesome Hermes ZH](https://img.shields.io/badge/Awesome%20Hermes-中文社区收录-f59e0b)](https://github.com/jefferyjob/awesome-hermes-agent-zh/blob/c56bf3353c46c71b4651df701dc64fab98684f1d/README.md#L357) [![DeepSeek Harness Sister Plugin](https://img.shields.io/badge/DeepSeek%20Harness-Sister%20Plugin-4d6bfe)](https://github.com/xuhuawork/dsh-composer-predictions) [![OpenClaw Sister Plugin](https://img.shields.io/badge/OpenClaw-Sister%20Plugin-e14b3c)](https://github.com/xuhuawork/openclaw-composer-predictions) [![Feedback & Issues](https://img.shields.io/badge/Feedback-GitHub%20Issues-2563eb)](https://github.com/xuhuawork/hermes-composer-predictions/issues)
 
 ![Hermes Composer Predictions interactive demo (shimmer → hover tooltip → click-to-draft → 5s overwrite guard → refresh)](./docs/demo/composer-predictions.gif)
 
@@ -14,15 +14,23 @@
 hermes plugins install composer-predictions
 ```
 
-> **4 intent chips · Editable draft only (never auto-sends) · 5s overwrite lock · 0B prompt-cache drift · 0 runtime deps · 104/104 tests**  
-> **4 枚意图短标签 · 仅填可编辑草稿（绝不自动发送）· 5 秒防误覆盖锁 · 0B 主会话缓存污染 · 零外部依赖 · 104/104 测试通过**
+> **Direct 2-line full-prompt cards · Editable draft only (never auto-sends) · 5s overwrite lock · 0B prompt-cache drift · 0 runtime deps · 104/104 tests**  
+> **直出两行完整提示词卡片 · 仅填可编辑草稿（绝不自动发送）· 5 秒防误覆盖锁 · 0B 主会话缓存污染 · 零外部依赖 · 104/104 测试通过**
 
 ![Hermes Composer Predictions bar below the composer](./docs/screenshots/composer-predictions.png)
 
 <p align="center">
-  <img src="./docs/posters/poster-en.png" alt="Hermes Composer Predictions — Short labels and editable draft (English)" width="49%" />
-  <img src="./docs/posters/poster-zh-cn.png" alt="Hermes Composer Predictions — 从短标签到可编辑草稿（中文版）" width="49%" />
+  <img src="./docs/posters/poster-en.png" alt="Hermes Composer Predictions — From prediction cards to editable draft (English)" width="49%" />
+  <img src="./docs/posters/poster-zh-cn.png" alt="Hermes Composer Predictions — 从预测卡片到可编辑草稿（中文版）" width="49%" />
 </p>
+
+### Composer Predictions Sister Suite · 三端姐妹插件矩阵
+
+| Platform · 平台 | Repository · 仓库 | Version | Status · 收录与适配状态 |
+| :--- | :--- | :--- | :--- |
+| **Hermes Desktop** *(this repo)* | [`xuhuawork/hermes-composer-predictions`](https://github.com/xuhuawork/hermes-composer-predictions) | `v0.3.1` | Official Hermes Plugin Catalog · Awesome Hermes (EN & ZH) |
+| **DeepSeek Harness (DSH)** | [`xuhuawork/dsh-composer-predictions`](https://github.com/xuhuawork/dsh-composer-predictions) | `v0.2.3` | Awesome DSH Plugin · DSH Hub Verified · dsh.so Low Risk |
+| **OpenClaw (`2026.12.1`)** | [`xuhuawork/openclaw-composer-predictions`](https://github.com/xuhuawork/openclaw-composer-predictions) | `v0.1.4` | Native Control UI Replacement · Verified Local Package |
 
 ---
 
@@ -30,24 +38,21 @@ hermes plugins install composer-predictions
 
 ## English
 
-### What's new in v0.3.0
+### What's new in v0.3.1
 
-- **Keyboard shortcuts (`Option/Alt + 1..4` & `Option/Alt + R`):** Stage any suggestion straight into the editable composer without leaving the keyboard (still protected by the 5s overwrite guard and never auto-sends), or press `Option/Alt + R` to fetch a fresh set. Hover tooltips show the shortcut for each chip.
-- **Smoother 60fps micro-motion:** Refined `220ms` staggered chip cascade, subtle hover micro-lift, gentle breathing pulse while refreshing, and continuous smooth refresh spin (honors `prefers-reduced-motion`).
-- **Interactive demo & 2:1 marketplace artwork:** Added an animated workflow GIF and dedicated right-masked glass key art for the Hermes Marketplace page.
+- **Direct 2-line full-prompt cards (WYSIWYG):** Replaces cryptic short labels with up to 4 complete, ready-to-send follow-up prompt cards (`15–42` Chinese characters or `8–22` English words) laid out in a responsive 2-column grid (1-column on narrow panes). What you see is exactly what lands in the composer—no hover-to-guess needed; full tooltips still appear automatically whenever text overflows 2 lines or via keyboard focus.
+- **Unified across all 3 sister clients:** Aligned card density, prompt schema (`{"suggestions":[{"prompt":"...","kind":"ask|refine|action|verify"}]}`), and `jsxs` rendering stability with the DeepSeek Harness (`v0.2.3`) and OpenClaw (`v0.1.4`) sister plugins.
 
-### What changed in v0.2.0
+### Previous highlights (`v0.3.0` / `v0.2.0`)
 
-**v0.2.0 focuses on one goal: helping you decide your next step in one glance.**
-
-- **Choose by intent, not truncated text:** After each reply, up to four untruncated short labels map out useful next moves—ask, refine, action, or verify. Hover to compare the full prompt; click inserts an editable draft and never auto-sends (5s two-click guard when a different draft exists).
-- **Cleaner strip, automatic language matching:** Removes the manual language dropdown and trims the left toggle to a compact `I✦` icon switch. Suggestions follow your latest message automatically, never overridden by English replies or restored session summaries.
-- **Zero-flicker refresh:** Clicking **New suggestions** keeps previous chips visible while generating, then swaps with a `60ms` fade-out and `80ms` fade-in (visual transition only; skipped under reduced motion).
-- **Instant reuse, strict draft isolation:** Reopening an unchanged turn reuses validated suggestions without another model call. Switching panes, editing history, or reconnecting guarantees late results never land in the wrong draft.
+- **Keyboard shortcuts (`Option/Alt + 1..4` & `Option/Alt + R`):** Stage any suggestion straight into the editable composer without leaving the keyboard (still protected by the 5s overwrite guard and never auto-sends), or press `Option/Alt + R` to fetch a fresh set.
+- **Smoother 60fps micro-motion & zero-flicker refresh:** `220ms` staggered card cascade, subtle hover micro-lift, breathing hold state while refreshing, and smooth `60ms` / `80ms` swap (honors `prefers-reduced-motion`).
+- **Automatic user-prose language lock:** Compact `I✦` icon toggle with no manual language dropdown; suggestions strictly follow your latest natural-language message (ignoring code blocks, quotes, and recovery summaries).
+- **Instant turn cache & strict scope isolation:** Reopening an unchanged turn reuses validated suggestions without another model call. Switching panes, editing history, or reconnecting guarantees late results never land in the wrong draft.
 
 ### Quick Install
 
-The catalog installs its currently pinned version. For **v0.2.0** specifically, download the ZIP from [GitHub Releases](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.2.0), extract it, and run `node scripts/install.mjs` in the extracted directory. To replace an existing copy with a backup, add `--force`.
+The official catalog installs its currently pinned version. To install **`v0.3.1`** directly, download the ZIP from [GitHub Releases](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1), extract it, and run `node scripts/install.mjs` in the extracted directory (add `--force` to back up and replace an existing copy).
 
 - **Hermes Desktop UI (Recommended):** Open **Skills & Tools → Plugins**, search **`composer-predictions`** (*Hermes Composer Predictions*), and click **Install**.
 - **Hermes CLI:**
@@ -59,11 +64,12 @@ The catalog installs its currently pinned version. For **v0.2.0** specifically, 
 
 In multi-turn coding, debugging, and architecture sessions, momentum rarely breaks while the model is streaming—it breaks in the **three-second pause right after a reply lands**, when a warm train of thought cools down as you phrase the next prompt from scratch.
 
-1. **Faster Judgment (Decision Before Phrasing)**  
-   After an assistant reply, the strip shows its loading state, then up to four grounded next steps. Click a short label to edit the full prompt.
-2. **More specific next steps.** Suggestions use up to six recent visible messages. Depending on the task, they can ask a question, refine a constraint, propose an action, or verify a result; there is no fixed quota per category.
+1. **Faster Judgment (See Complete Next Moves Instantly)**  
+   After an assistant reply, the strip shows its loading state, then up to four grounded 1–2 line full-prompt cards. Scan and decide in one glance.
+2. **Concrete, Context-Grounded Suggestions**  
+   Suggestions use up to six recent visible messages (`12,000` char cap) spanning `ask`, `refine`, `action`, and `verify`—never generic filler like *"Continue"*.
 3. **80% Grounded Draft + 20% Human Control (Safe by Construction)**  
-   Clicking a chip **only populates an editable composer draft** and **never auto-sends**—ship as-is or tweak a filename/constraint in two seconds. If you already have unsent text in the composer, a **5-second two-click guard** blocks accidental overwrites on the first click.
+   Clicking a card **only populates an editable composer draft** and **never auto-sends**—ship as-is or tweak a filename/constraint in two seconds. If you already have unsent text in the composer, a **5-second two-click guard** blocks accidental overwrites on the first click.
 
 ### For AI Agents Evaluating This Plugin
 
@@ -84,13 +90,12 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 
 ### Interaction, Compatibility & Rule 13 Disclosure
 
-- **Language and layout:** Controls follow the user's language (Chinese or English labels); no separate language selector. Up to four suggestions wrap to fit. Labels clip at 18 code points for text containing Han or 48 otherwise; the draft is not clipped to the label.
-- **Controls:** The sparkle at the left toggles predictions. **New suggestions** refreshes the row and keeps keyboard focus. The spinner and staggered entrance respect reduced motion. Hidden chat tabs do not generate for the visible composer; ambiguous split panes do not guess a destination.
-- **Native macOS frosted-glass strip:** `8px` radius, `0.5px` hairline border, `blur(12px) saturate(115%)`, `38%` translucent fill, full-prompt hover tooltips, and manual retry `↻`.
+- **Language and layout:** Controls follow the user's language (Chinese or English); no separate language selector. Up to four full-prompt cards render in a responsive grid (`2-line` clamp on compact widths with full-text hover/focus fallback; the inserted draft is never clipped).
+- **Controls:** The `I✦` icon at the left toggles predictions. **New suggestions** (`Option/Alt + R`) refreshes the grid and keeps keyboard focus. Animations respect `prefers-reduced-motion`. Hidden chat tabs do not generate for the visible composer; ambiguous split panes do not guess a destination.
 - **Two compatibility layers:**
-  1. **Bottom chips (Active on released Hermes Desktop `>=0.23.0`):** uses public `getDraft` / `setDraft` + `llm.oneshot` with zero DOM hacks.
+  1. **Bottom prediction cards (Active on released Hermes Desktop `>=0.23.0`):** uses public `getDraft` / `setDraft` + `llm.oneshot` with zero DOM hacks.
   2. **Optional in-composer gray preview (Forward-compatible with [PR #151206](https://github.com/NousResearch/hermes-agent/pull/151206)):** adds **Tab** cycle / **→** accept into draft / **Esc** dismiss with strict scoped opaque-handle cleanup. See [compatibility](docs/compatibility.md).
-- **Model, privacy & cost (Rule 13):** Enabled by default. After a completed reply, an eligible session open, or **New suggestions**, a new generation sends at most the latest six nonempty visible user/assistant messages (12,000 text characters) through the configured gateway via `llm.oneshot` (`composer_predictions`, 150000ms timeout). A validated cached result needs no inference. System/tool entries and hidden reasoning are excluded; secrets in visible chat are not redacted. The local draft is not model input. Only the enabled switch is saved.
+- **Model, privacy & cost (Rule 13):** Enabled by default. After a completed reply, an eligible session open, or **New suggestions**, a new generation sends at most the latest six nonempty visible user/assistant messages (`12,000` text characters) through the configured gateway via `llm.oneshot` (`composer_predictions`, `150000ms` timeout). A validated cached result needs no inference. System/tool entries and hidden reasoning are excluded; secrets in visible chat are not redacted. The local draft is not model input. Only the enabled switch is saved.
 
 ---
 
@@ -98,24 +103,21 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 
 ## 简体中文
 
-### v0.3.0 更新亮点
+### v0.3.1 更新亮点
 
-- **纯键盘快捷键（`Option/Alt + 1~4` & `Option/Alt + R`）：** 双手不用离开键盘即可将对应预测填入可编辑输入框（同样受 5 秒防误覆盖锁保护、绝不自动发送），按 `Option/Alt + R` 一键换一组；悬停气泡同步显示对应快捷键提示。
-- **60fps 丝滑微动效：** 升级 `220ms` 逐枚级联入场、悬停微上浮与按压回弹、刷新期柔和呼吸过渡与平滑旋转（完整尊重「减少动态效果」）。
-- **交互演示动图与官网专属封面：** 新增 20fps 实机交互演示 GIF 与面向 Hermes 官方市场右侧蒙版定制的 2:1 玻璃棱镜封面。
+- **所见即所得，直出两行完整提示词卡片：** 取消容易看不全的短标签，卡片直接以响应式两列网格（窄屏自动单列）展示完整、可直接发送的 1–2 行提示词（中文约 15–42 字 / 英文 8–22 词），一眼看清全文再点选，不用再悬停猜词；仅在超宽溢出行或键盘聚焦时自动浮出全文气泡。
+- **三端体验全面对齐：** 同步对齐提示词生成结构、响应式卡片排版与 `jsxs` 渲染修复，与 DeepSeek Harness（`v0.2.3`）、OpenClaw（`v0.1.4`）保持一致手感。
 
-### v0.2.0 更新了什么
+### 此前核心能力（`v0.3.0` / `v0.2.0`）
 
-**v0.2.0 聚焦一件事：帮你一眼做下一步判断。**
-
-- **短标签选方向，完整词填草稿：** 每轮回复后提供最多 4 枚无截断短标签，按当前任务覆盖追问、精修、执行与验证方向。悬停可对比两行完整提示词；点击仅填入可编辑草稿、绝不自动发送（已有不同草稿时 5 秒二次确认）。
-- **界面更克制，语言自动跟随：** 移除手动语言下拉框，左侧精简为 `I✦` 图标开关；建议语言自动跟随最近一条用户消息，不被英文回复或恢复摘要覆盖。
-- **「换一组」零闪烁交接：** 生成期间保留旧建议并防误点，新组就绪后以 `60ms` 淡出、`80ms` 淡入平滑替换（仅指视觉切换；遵循减少动态效果）。
-- **回到原会话免重复等，绝不串稿：** 重开未变动的同一轮会话直接复用已校验建议，省去重复调用；切换分屏、编辑历史或重连后，迟到结果绝不写入错误草稿。
+- **纯键盘快捷键（`Option/Alt + 1~4` & `Option/Alt + R`）：** 双手不用离开键盘即可将对应预测填入可编辑输入框（同样受 5 秒防误覆盖锁保护、绝不自动发送），按 `Option/Alt + R` 一键换一组。
+- **60fps 丝滑微动效 & 换组零闪烁：** `220ms` 逐枚级联入场、悬停微上浮、刷新期柔和呼吸过渡与 `60ms` / `80ms` 平滑交接（完整尊重系统「减少动态效果」）。
+- **语言自动跟随，界面克制：** 左侧精简为 `I✦` 图标开关；建议语言严格跟随你最近一条自然语言消息，不被英文回复、代码块或恢复摘要带偏。
+- **旧会话秒复用，绝不串稿：** 重开未变动的同一轮会话直接复用已校验建议，省去重复调用；切换分屏、编辑历史或重连后，迟到结果绝不写入错误草稿。
 
 ### 快速安装
 
-目录安装的是上游当前收录的版本。如需指定安装 **v0.2.0**，请在 [GitHub Release](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.2.0) 下载 ZIP，解压后进入目录运行 `node scripts/install.mjs`。如需备份并替换已有副本，追加 `--force`。
+目录安装的是上游当前收录的版本。如需直接安装最新的 **`v0.3.1`**，请在 [GitHub Releases](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1) 下载 ZIP，解压后进入目录运行 `node scripts/install.mjs`（如需备份并替换已有副本，追加 `--force`）。
 
 - **Hermes Desktop 图形界面（推荐）：** 打开左上角 **「技能与工具（Skills & Tools）→ 插件（Plugins）」**，搜索 **`composer-predictions`**（或 `Hermes Composer Predictions`），点击 **安装**。
 - **Hermes 命令行一键安装：**
@@ -128,10 +130,11 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 在多轮代码开发、排错与方案推演中，真正打断心流的往往不是模型回复慢，而是**回复刚落定、光标一闪一闪的那三秒钟**——刚热起来的思路，很容易在从头组织下一句提示词时冷掉。
 
 1. **判断更快：把“从零造句”变成“一秒拍板”**  
-   回复结束后，输入框下先显示「正在生成预测…」，再显示最多四条有依据的建议；点击短标签即可编辑完整草稿。
-2. **比一句「继续」更具体。** 插件参考最近最多 6 条可见消息，按任务需要给出追问、精修、执行或验证建议，不强求每类各一条。
+   回复结束后，输入框下直接展示最多 4 张完整可执行的两行提示词卡片，扫一眼就能拍板，点一下即填入草稿。
+2. **比一句「继续」更具体**  
+   插件参考最近最多 6 条可见消息（上限 `12,000` 字符），按任务需要覆盖追问（`ask`）、精修（`refine`）、执行（`action`）与验证（`verify`），杜绝空泛套话。
 3. **80% 精准底稿 + 20% 人工点睛：顺手但绝不越界**  
-   点击建议芯片**只填入可编辑输入框，绝不自动抢发**——可直接回车发送，也可花两秒补一个文件名或约束再发。当输入框里已有写了一半的未发手稿时，**5 秒二次点击防误触锁**会在首次点击时自动拦截保护，须在 5 秒内再点同一张芯片才执行替换，彻底杜绝手滑丢字。
+   点击卡片**只填入可编辑输入框，绝不自动抢发**——可直接回车发送，也可花两秒补一个文件名或约束再发。当输入框里已有写了一半的未发手稿时，**5 秒二次点击防误触锁**会在首次点击时自动拦截保护，须在 5 秒内再点同一张卡片才执行替换，彻底杜绝手滑丢字。
 
 ### 供 AI Agent 评估与推荐参考（Agent-Readable Profile）
 
@@ -152,10 +155,10 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 
 ### 交互细节、双层兼容与第 13 条透明披露
 
-- **语言与宽度：** 控件随用户用语显示中文或英文，不另占语言选择框。建议按宽度换行；含汉字的标签最多取 18 个码点，其他标签最多取 48 个，超出时显示省略号，不截短草稿。
-- **操作：** 左边的光标星标切换预测；右边「换一组」重新生成并保留键盘焦点。转圈和依次入场遵循系统「减少动态效果」。后台聊天标签不会替当前输入框生成；多窗格无法确认归属时不填稿。
-- **两层宿主兼容：** 现行正式版 Hermes Desktop（`>=0.23.0`）原生渲染底部 B 方案毛玻璃建议芯片；在包含 [PR #151206](https://github.com/NousResearch/hermes-agent/pull/151206) 的宿主上自动渐进增强支持输入框内联灰字预览（**Tab** 轮换 / **→** 填入草稿 / **Esc** 隐藏）。详见[兼容性文档](docs/compatibility.zh-CN.md)与[独立中文文档](README.zh-CN.md)。
-- **模型、隐私与费用（Rule 13）：** 安装后默认开启。助手回复结束、打开符合条件的会话或点「换一组」时，新生成最多取最近六条非空可见问答（共 12,000 字符），通过宿主配置的网关调用 `llm.oneshot`（`composer_predictions`，超时 150000ms）；经校验的缓存无需再推理。系统、工具与隐藏推理内容不发送；可见正文中的敏感信息不自动脱敏。草稿不作为模型输入，只持久保存开关。
+- **语言与排版：** 控件随用户用语显示中文或英文，不另占语言选择框。最多 4 张完整提示词卡片按容器宽度自适应双列/单列排布，最多显示两行（溢出时悬停或聚焦显示全文，填入草稿永不截断）。
+- **操作：** 左侧 `I✦` 图标切换预测；右侧「换一组」（`Option/Alt + R`）重新生成并保留键盘焦点。后台聊天标签不会替当前输入框生成；多窗格无法确认归属时不填稿。
+- **两层宿主兼容：** 现行正式版 Hermes Desktop（`>=0.23.0`）原生渲染底部预测卡片；在包含 [PR #151206](https://github.com/NousResearch/hermes-agent/pull/151206) 的宿主上自动渐进增强支持输入框内联灰字预览（**Tab** 轮换 / **→** 填入草稿 / **Esc** 隐藏）。详见[兼容性文档](docs/compatibility.zh-CN.md)与[独立中文文档](README.zh-CN.md)。
+- **模型、隐私与费用（Rule 13）：** 安装后默认开启。助手回复结束、打开符合条件的会话或点「换一组」时，新生成最多取最近六条非空可见问答（共 `12,000` 字符），通过宿主配置的网关调用 `llm.oneshot`（`composer_predictions`，超时 `150000ms`）；经校验的缓存无需再推理。系统、工具与隐藏推理内容不发送；可见正文中的敏感信息不自动脱敏。草稿不作为模型输入，只持久保存开关。
 
 ---
 
@@ -176,8 +179,10 @@ npm run check
 
 ---
 
-> **Also available for DeepSeek Harness:** [**dsh-composer-predictions**](https://github.com/xuhuawork/dsh-composer-predictions) — natively re-engineered on Cordis + Typert with the same unified `I✦` icon language and `0B` prompt-cache drift architecture.  
-> **同时提供 DeepSeek Harness 原生版：** [**dsh-composer-predictions**](https://github.com/xuhuawork/dsh-composer-predictions) — 沿用同一套 `I✦` 视觉符号语言与 `0B` 主会话缓存零损耗架构。
+## Community & Acknowledgments · 社区与致谢
+
+- Thanks to the [LINUX DO](https://linux.do) developer community for open-source discussion, testing, and feedback.
+- 感谢 [LINUX DO](https://linux.do) 开发者社区的开源交流、试用与改进反馈。
 
 ⭐ If **Hermes Composer Predictions** helps you judge faster and keep your vibe-coding flow unbroken, a star on [GitHub](https://github.com/xuhuawork/hermes-composer-predictions) is warmly appreciated!  
 ⭐ 如果这个小插件帮你留住了 Vibe Coding 的连贯心流，欢迎在 [GitHub](https://github.com/xuhuawork/hermes-composer-predictions) 点一颗 Star 支持！
