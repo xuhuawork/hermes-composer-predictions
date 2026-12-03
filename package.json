@@ -1,6 +1,6 @@
 {
   "name": "hermes-composer-predictions",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Context-aware next-step prompts for Hermes Desktop. Click to edit, never auto-send.",
   "homepage": "https://github.com/xuhuawork/hermes-composer-predictions#readme",

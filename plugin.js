@@ -6,8 +6,6 @@ const $guidance = atom({ sessionId: null, loading: false, suggestions: [] })
 const $unknownScope = atom(null)
 const MAX_CACHED_SESSIONS = 32
 const MAX_CHOICES = 4
-const HAN_LABEL_LIMIT = 18
-const OTHER_LABEL_LIMIT = 48
 
 const COPY = {
   en: {
@@ -104,11 +102,9 @@ function followUpInstructions(language) {
 Using only the visible conversation supplied below, offer ${MAX_CHOICES} distinct messages that the user could naturally send next. Return fewer if there are not that many useful, grounded choices; never pad the list.
 
 Rules:
-- Write every suggestion from the user's point of view.
-- Write both the label and the full prompt in ${target}. Do not switch to the assistant's language or the majority language of earlier turns.
-- Give each chip its own action and object: aim for 6–${HAN_LABEL_LIMIT} Chinese characters or 2–7 English words, or the equivalent in the user's language. Make labels distinguishable without their prompts.
-- Make the prompt a complete message the user can send on its own.
-- Keep each suggestion concise, specific, and useful.
+- Write every suggestion from the user's point of view in ${target}. Do not switch to the assistant's language or the majority language of earlier turns.
+- Each prompt is shown directly in a compact card and inserted as-is when clicked, so make it a complete, natural, self-contained sentence the user can send directly: aim for 15–42 Chinese characters or 8–22 English words (or the equivalent in the user's language).
+- Keep each suggestion concrete, specific to the conversation, and immediately actionable; avoid vague filler or redundant phrasing.
 - Mix clarification, refinement, concrete action and verification as appropriate. For a UI change, a useful verification can be a specific compatibility check (such as narrow-window wrapping, keyboard access or reduced motion). In other contexts verify something that matters to that task; never force a UI checklist.
 - Do not repeat requests already completed.
 - Never claim an action has already happened.
@@ -117,7 +113,7 @@ Rules:
 - Return strict JSON only, with no markdown fence or extra text.
 
 Schema:
-{"suggestions":[{"label":"...","prompt":"...","kind":"ask|refine|action|verify"}]}`
+{"suggestions":[{"prompt":"...","kind":"ask|refine|action|verify"}]}`
 }
 
 function readTurn(messages, scoped) {
@@ -161,19 +157,6 @@ function readTurn(messages, scoped) {
   return { conversation: selected.join('\n\n'), fingerprint }
 }
 
-function chipLabel(label, prompt) {
-  const supplied = typeof label === 'string' ? label.trim().replace(/\s+/g, ' ') : ''
-  // Preserve short legacy phrases verbatim. Clip long fallbacks at a word
-  // boundary where possible, or by Unicode code point for unspaced text.
-  const text = supplied || prompt.replace(/\s+/g, ' ')
-  const characters = Array.from(text)
-  const limit = /\p{Script=Han}/u.test(text) ? HAN_LABEL_LIMIT : OTHER_LABEL_LIMIT
-  if (characters.length <= limit) return text
-  const prefix = characters.slice(0, limit).join('')
-  const words = prefix.match(/^(.+)\s+\S*$/u)
-  return (words ? words[1] : prefix) + '…'
-}
-
 function parseSuggestions(raw) {
   let text = String(raw ?? '').trim()
 
@@ -199,8 +182,12 @@ function parseSuggestions(raw) {
   for (const value of values) {
     const candidate = typeof value === 'string' ? { text: value, kind: 'ask' } : value
     const legacy = typeof candidate?.text === 'string' ? candidate.text.trim().replace(/\s+/g, ' ') : ''
-    const suggestion = typeof candidate?.prompt === 'string' ? candidate.prompt.trim() : legacy
-    const key = suggestion.replace(/\s+/g, ' ').toLocaleLowerCase()
+    const fallback = typeof candidate?.label === 'string' ? candidate.label.trim().replace(/\s+/g, ' ') : ''
+    const suggestion = typeof candidate?.prompt === 'string' && candidate.prompt.trim()
+      ? candidate.prompt.trim()
+      : (legacy || fallback)
+    const display = suggestion.replace(/\s+/g, ' ')
+    const key = display.toLocaleLowerCase()
 
     if (!suggestion || suggestion.length > 240 || seen.has(key)) {
       continue
@@ -209,7 +196,7 @@ function parseSuggestions(raw) {
     seen.add(key)
     suggestions.push({
       id: `suggestion-${suggestions.length + 1}`,
-      label: chipLabel(candidate.label, suggestion),
+      label: display,
       prompt: suggestion,
       kind: ['ask', 'refine', 'action', 'verify'].includes(candidate?.kind) ? candidate.kind : 'ask'
     })
@@ -276,7 +263,7 @@ function PredictionToggle({ enabled, copy, showLoading, onToggle }) {
     side: 'top',
     style: tipStyle,
     label: enabled ? copy.on : copy.off,
-    children: jsx('button', {
+    children: jsxs('button', {
       type: 'button', role: 'switch', 'aria-checked': enabled, 'aria-label': copy.title,
       className: 'inline-flex shrink-0 items-center justify-center rounded hover:bg-(--chrome-action-hover)',
       style: { position: 'relative', width: '28px', height: '28px', padding: 0, color: enabled ? 'var(--ui-blue, var(--ui-accent))' : 'var(--ui-text-secondary)' },
@@ -338,6 +325,11 @@ function SuggestionButton({ suggestion, index, pending, copy, sessionId, current
       title: supported ? undefined : copy.unsupported,
       style: {
         '--prediction-delay': `${index * 28}ms`,
+        display: 'flex',
+        alignItems: 'center',
+        width: '100%',
+        minWidth: 0,
+        minHeight: '34px',
         maxWidth: '100%',
         whiteSpace: 'normal',
         overflowWrap: 'anywhere',
@@ -359,13 +351,61 @@ function SuggestionButton({ suggestion, index, pending, copy, sessionId, current
         haptic('tap')
         void fillComposer(suggestion.prompt, sessionId, currentTurn, copy, confirmation)
       },
-      children: suggestion.label
+      children: jsx('span', {
+        'data-prediction-chip-text': '',
+        children: suggestion.label
+      })
     })
   })
 }
 
 // Scope the outline to our own controls: Desktop themes can suppress utility focus rings.
 const stripCSS = `
+  [data-composer-predictions] {
+    container-type: inline-size;
+    container-name: hermes-cp;
+  }
+  [data-composer-predictions] [data-prediction-bar] {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+  }
+  [data-composer-predictions] [data-prediction-grid] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+  }
+  [data-composer-predictions] [data-prediction-grid] > * {
+    min-width: 0;
+    display: flex;
+  }
+  [data-composer-predictions] [data-prediction-chip] {
+    line-height: 1.45;
+  }
+  [data-composer-predictions] [data-prediction-chip-text] {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    width: 100%;
+  }
+  @container hermes-cp (min-width: 500px) {
+    [data-composer-predictions] [data-prediction-grid][data-count="2"],
+    [data-composer-predictions] [data-prediction-grid][data-count="4"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container hermes-cp (min-width: 660px) {
+    [data-composer-predictions] [data-prediction-grid][data-count="3"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
   [data-composer-predictions] button:focus-visible {
     outline: 2px solid var(--ui-blue, Highlight); outline-offset: 1px;
   }
@@ -414,8 +454,8 @@ const stripCSS = `
     [data-composer-predictions][data-swap="out"] [data-prediction-chip] { animation: hermes-predictions-out 60ms ease-in both; }
     [data-composer-predictions][data-swap="in"] [data-prediction-chip] { animation: hermes-predictions-in 80ms ease-out both; }
   }
-  @container (max-width: 360px) {
-    [data-composer-predictions] [data-prediction-chip] { padding-inline: 5px; }
+  @container hermes-cp (max-width: 385px) {
+    [data-composer-predictions] [data-prediction-chip] { padding-inline: 8px; }
   }`
 
 // Desktop keeps inactive tabs mounted. The bottom slot has no per-pane session
@@ -670,57 +710,66 @@ function ConversationGuidance({ settings, cache, surfaces, owner }) {
     'data-swap': state.phase ?? (state.loading && state.suggestions.length ? 'hold' : undefined),
     className: 'px-1 py-1',
     style: {
-      display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px', containerType: 'inline-size',
+      display: 'flex', flexDirection: 'column', gap: '6px', containerType: 'inline-size', containerName: 'hermes-cp',
       minWidth: 0, width: '100%', maxWidth: '100%', boxSizing: 'border-box', whiteSpace: 'normal'
     },
     children: [
       jsx('style', { children: stripCSS }),
-      jsx(PredictionToggle, {
-        enabled, copy, showLoading: current && state.loading && !state.suggestions.length,
-        onToggle: () => {
-          haptic('tap')
-          generation.current = null
-          inFlight.current = null
-          confirmation.current = { pending: null }
-          settings.setEnabled(!settings.enabled.get())
-          $guidance.set({ sessionId: activeSessionId, loading: false, suggestions: [] })
-          clearPreview()
-        }
+      jsxs('div', {
+        'data-prediction-bar': '',
+        children: [
+          jsx(PredictionToggle, {
+            enabled, copy, showLoading: current && state.loading && !state.suggestions.length,
+            onToggle: () => {
+              haptic('tap')
+              generation.current = null
+              inFlight.current = null
+              confirmation.current = { pending: null }
+              settings.setEnabled(!settings.enabled.get())
+              $guidance.set({ sessionId: activeSessionId, loading: false, suggestions: [] })
+              clearPreview()
+            }
+          }),
+          current && state.loading ? jsx('span', {
+            role: 'status',
+            style: state.suggestions.length ? { position: 'absolute', clipPath: 'inset(50%)', width: 1, height: 1, overflow: 'hidden' } : { opacity: 0 },
+            className: 'text-xs text-(--ui-text-secondary)',
+            children: copy.loading
+          }) : null,
+          current && state.failed ? jsx('span', {
+            role: 'status',
+            className: 'text-[0.6875rem] text-(--ui-text-secondary)',
+            children: copy.failed
+          }) : null,
+          current && state.waiting ? jsx('span', { className: 'text-xs text-(--ui-text-secondary)', children: copy.waiting }) : null,
+          current ? jsx(Tip, {
+            label: state.loading ? copy.loading : `${copy.regenerate} (${mod}R)`,
+            style: tipStyle,
+            children: jsxs('button', {
+              type: 'button', 'aria-label': copy.regenerate,
+              'data-prediction-refresh': '', 'aria-disabled': state.loading,
+              className: 'inline-flex shrink-0 items-center justify-center rounded text-xs text-(--ui-text-secondary) hover:bg-(--chrome-action-hover) hover:text-foreground',
+              onClick: () => {
+                if (state.loading || !currentTurn()) return
+                haptic('tap')
+                void generate(activeSessionId, true)
+              },
+              children: [
+                jsx('svg', {
+                  width: 14, height: 14, viewBox: '0 0 20 20', fill: 'none', 'aria-hidden': true, focusable: 'false',
+                  children: jsx('path', { d: 'M15.6 7.6A6 6 0 1 0 16 11M15.7 3.8v4.4h-4.4', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' })
+                }),
+                copy.again
+              ]
+            })
+          }) : null
+        ]
       }),
-      current && state.loading ? jsx('span', {
-        role: 'status',
-        style: state.suggestions.length ? { position: 'absolute', clipPath: 'inset(50%)', width: 1, height: 1, overflow: 'hidden' } : { opacity: 0 },
-        className: 'text-xs text-(--ui-text-secondary)',
-        children: copy.loading
-      }) : null,
-      current && state.failed ? jsx('span', {
-        role: 'status',
-        className: 'text-[0.6875rem] text-(--ui-text-secondary)',
-        children: copy.failed
-      }) : null,
-      current && state.waiting ? jsx('span', { className: 'text-xs text-(--ui-text-secondary)', children: copy.waiting }) : null,
-      current ? state.suggestions.map((suggestion, index) =>
-        jsx(SuggestionButton, { suggestion, index, pending: state.loading, copy, sessionId: activeSessionId, currentTurn, confirmation }, suggestion.id)) : null,
-      current ? jsx(Tip, {
-        label: state.loading ? copy.loading : `${copy.regenerate} (${mod}R)`,
-        style: tipStyle,
-        children: jsxs('button', {
-          type: 'button', 'aria-label': copy.regenerate,
-          'data-prediction-refresh': '', 'aria-disabled': state.loading,
-          className: 'inline-flex shrink-0 items-center justify-center rounded text-xs text-(--ui-text-secondary) hover:bg-(--chrome-action-hover) hover:text-foreground',
-          onClick: () => {
-            if (state.loading || !currentTurn()) return
-            haptic('tap')
-            void generate(activeSessionId, true)
-          },
-          children: [
-            jsx('svg', {
-              width: 14, height: 14, viewBox: '0 0 20 20', fill: 'none', 'aria-hidden': true, focusable: 'false',
-              children: jsx('path', { d: 'M15.6 7.6A6 6 0 1 0 16 11M15.7 3.8v4.4h-4.4', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' })
-            }),
-            copy.again
-          ]
-        })
+      current && state.suggestions.length ? jsx('div', {
+        'data-prediction-grid': '',
+        'data-count': String(state.suggestions.length),
+        children: state.suggestions.map((suggestion, index) =>
+          jsx(SuggestionButton, { suggestion, index, pending: state.loading, copy, sessionId: activeSessionId, currentTurn, confirmation }, suggestion.id))
       }) : null
     ]
   })
@@ -731,7 +780,7 @@ export default {
   name: 'Hermes Composer Predictions',
   defaultEnabled: true,
   register(ctx) {
-    trace('loaded', '0.3.0')
+    trace('loaded', '0.3.1')
     const cache = { entries: new Map(), gateway: null }
     const surfaces = createSurfaces()
     const settings = {

@@ -196,11 +196,11 @@ for (const [locale, name, on, off] of [
   })
 }
 
-test('the prediction switch precedes all suggestions, with refresh last in tab order', async t => {
+test('the control bar (switch and refresh) precedes the suggestion grid in tab order', async t => {
   const f = await fixture(t)
   assert.equal(f.document.querySelector('select, [role="combobox"]'), null)
   assert.deepEqual([...f.document.querySelectorAll('button,select')].map(node => node.getAttribute('aria-label') || node.textContent),
-    ['Composer predictions', ...TEXTS, 'Regenerate predictions'])
+    ['Composer predictions', 'Regenerate predictions', ...TEXTS])
   assert.equal(f.calls.filter(call => call.method === 'llm.oneshot').length, 1)
 })
 
@@ -459,14 +459,15 @@ test('four distinct valid choices survive filtering and the fourth inserts witho
   assert.deepEqual(f.sends, [])
 })
 
-test('a contextual compatibility check keeps its descriptive label, category and complete draft', async t => {
+test('a contextual compatibility check shows the complete draft in the card and inserts it', async t => {
   const label = '检查窄窗口下的文字换行'
   const prompt = '请检查窄窗口和大字号下，四条建议能否完整换行。'
   const f = await fixture(t, { output: { text: JSON.stringify([{ label, prompt, kind: 'verify' }]) } })
   assert.equal(f.guidance.get().suggestions[0].kind, 'verify')
   assert.equal(f.document.querySelectorAll('[data-prediction-chip]').length, 1)
-  assert.equal(f.button(label).getAttribute('aria-description'), prompt)
-  await f.click(f.button(label))
+  assert.equal(f.document.querySelector('[data-prediction-grid]').getAttribute('data-count'), '1')
+  assert.equal(f.button(prompt).getAttribute('aria-description'), prompt)
+  await f.click(f.button(prompt))
   assert.deepEqual(f.insertions, [['session-1', prompt]])
   assert.deepEqual(f.sends, [])
 })
@@ -643,7 +644,7 @@ test('empty session keeps settings available and issues no new RPC', async t => 
   assert.deepEqual([...f.storage], [])
 })
 
-test('chips show labels while the wrapped SDK Tip, draft guard and native preview use full prompts', async t => {
+test('chips show complete prompts while the wrapped SDK Tip, draft guard and native preview use full prompts', async t => {
   const label = '补充测试'
   const prompts = ['请为登录失败的情况补充回归测试。', '请为超时重试的情况补充回归测试。']
   const kinds = ['refine', 'action']
@@ -652,9 +653,11 @@ test('chips show labels while the wrapped SDK Tip, draft guard and native previe
     output: { text: JSON.stringify(prompts.map((prompt, i) => ({ label, prompt, kind: kinds[i] }))) },
     getDraft: () => 'unsent work'
   })
-  const buttons = [...f.document.querySelectorAll('button')].filter(button => button.textContent === label)
+  const buttons = [...f.document.querySelectorAll('[data-prediction-chip]')]
   assert.equal(buttons.length, 2)
+  assert.equal(f.document.querySelector('[data-prediction-grid]').getAttribute('data-count'), '2')
   for (const [index, button] of buttons.entries()) {
+    assert.equal(button.textContent, prompts[index])
     assert.equal(button.tabIndex, 0)
     const tip = button.closest('[data-testid="tooltip-wrapper"]').querySelector('[data-testid="tooltip-content"]')
     assert.equal(tip.firstChild.firstChild.textContent, prompts[index])
@@ -682,23 +685,23 @@ test('legacy and invalid labels fall back deterministically without shortening t
   const f = await fixture(t, { output: { text: JSON.stringify([
     prompts[0], { text: prompts[1], kind: 'action' }, { label: {}, prompt: prompts[2] }
   ]) } })
-  const labels = [prompts[0], prompts[1], 'Please review the existing implementation and…']
-  for (const [index, label] of labels.entries()) {
-    await f.click(f.button(label))
-    assert.equal(f.insertions.at(-1)[1], prompts[index])
+  for (const prompt of prompts) {
+    await f.click(f.button(prompt))
+    assert.equal(f.insertions.at(-1)[1], prompt)
   }
   await f.retry()
-  for (const label of labels) assert.ok(f.button(label))
+  for (const prompt of prompts) assert.ok(f.button(prompt))
 })
 
 test('deduplication uses normalized prompts and preserves the selected full prompt formatting', async t => {
   const prompt = 'Compare both options.\nThen explain the tradeoffs.'
+  const display = 'Compare both options. Then explain the tradeoffs.'
   const f = await fixture(t, { output: { text: JSON.stringify([
-    { label: 'Compare options', prompt }, { label: 'Duplicate', text: prompt.replace('\n', ' ') }
+    { label: 'Compare options', prompt }, { label: 'Duplicate', text: display }
   ]) } })
   assert.equal(f.button('Duplicate'), undefined)
   assert.deepEqual(Array.from(published(f).at(-1)[1].suggestions), [prompt])
-  await f.click(f.button('Compare options'))
+  await f.click(f.button(display))
   assert.deepEqual(f.insertions, [['session-1', prompt]])
 })
 
