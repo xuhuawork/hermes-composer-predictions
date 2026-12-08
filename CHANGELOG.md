@@ -2,7 +2,9 @@
 
 ## 0.4.0 — 2026-12-09
 
-**Portal Composer Native, 2D Keyboard + Hover Glider, Inline Settings & Smooth FLIP Motion — 新版 Portal 输入框原生适配、二维方向键与悬停联动高亮框、内嵌设置与 FLIP 丝滑切列。**
+**Built for Hermes 1.0 (Portal Composer): 2D Keyboard + Hover Glider, Inline Settings & Smooth FLIP Motion — 专为 Hermes 1.0 新版前端打造：二维方向键与悬停联动高亮框、内嵌设置与 FLIP 丝滑切列。**
+
+> **Version note / 版本说明：** `v0.4.0` is designed for **Hermes 1.0** (redesigned Portal Desktop frontend). Users on earlier **pre-1.0** Hermes Desktop releases should continue using **`v0.3.1`**. / `v0.4.0` 面向 **Hermes 1.0** 新版桌面端适配；1.0 之前的旧版桌面端用户请继续使用 **`v0.3.1`**。
 
 - **Portal Composer zero-idle integration:** Moves the `I✦` switch inline into `composer.actions` beside the send button while rendering full-width symmetric prediction cards inside `composer.bottom` (eliminating duplicate top borders). Collapses cleanly to `0px` extra vertical space when idle, loading, or disabled, then reveals smoothly (`180ms`) once predictions land.
 - **2D keyboard navigation & unified glider:** Press `→` / `←` directly from an empty composer (or double-`Tab`) to enter candidates, use `↑` / `↓` to jump rows in 2×2 / multi-row grids (single-row layouts and the editor never intercept `↑` / `↓`), `Enter` to populate editable draft only, and `Esc` to return to typing. A shared `135ms` soft breathing highlight glider smoothly tracks both keyboard focus and mouse hover using Portal's dual-mode brand accent (`#8585ff` dark / `#0000f2` light).

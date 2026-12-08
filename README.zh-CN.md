@@ -11,7 +11,9 @@
 hermes plugins install composer-predictions
 ```
 
-> **新版 Portal 输入框原生适配 · 未出预测 0 占位 · 方向键/悬停柔光滑动高亮 · 内嵌设置与 FLIP 丝滑切列 · 仅填可编辑草稿（绝不自动发送）· 0B 缓存污染 · 130/130 测试通过**
+> **专为 Hermes 1.0（新版 Portal 输入框）打造 · 未出预测 0 占位 · 方向键/悬停柔光滑动高亮 · 内嵌设置与 FLIP 丝滑切列 · 仅填可编辑草稿（绝不自动发送）· 130/130 测试通过**
+>
+> **版本提示：** **`v0.4.0`** 面向 **Hermes 1.0** 新版桌面端前端专门适配；如果你仍在使用 **Hermes 1.0 之前的旧版桌面端**，请安装上一版本 **[`v0.3.1`](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1)**。
 
 ## 实机视觉与交互动图
 
@@ -52,6 +54,8 @@ hermes plugins install composer-predictions
 
 ## 快速安装
 
+> **Hermes 1.0 适配说明：** **`v0.4.0`** 专为 **Hermes 1.0** 新版桌面端前端适配；如果你当前仍在使用 **1.0 之前的旧版 Hermes Desktop**，请前往下载并安装 **[`v0.3.1`](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1)**。
+
 目录安装的是上游当前收录的版本。如需指定安装最新 **`v0.4.0`**，请在 [GitHub Releases](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.4.0) 下载 ZIP，解压后进入目录运行 `node scripts/install.mjs`（如需备份并替换已有副本，追加 `--force`）。
 
 - **Hermes Desktop 图形界面（推荐）：** 打开左上角 **「技能与工具（Skills & Tools）→ 插件（Plugins）」**，搜索 **`composer-predictions`**（或 `Hermes Composer Predictions`），点击 **安装**。
@@ -80,7 +84,7 @@ hermes plugins install composer-predictions
 
 ## 模型、隐私、费用与第 13 条披露
 
-安装后默认开启。助手回复结束、打开符合条件的会话或点「换一组」时，新生成最多取最近六条非空可见问答（共 `12,000` 字符），通过宿主配置的网关调用 `llm.oneshot`（`composer_predictions`，超时 `150000ms`）；经校验的缓存无需再推理。系统、工具与隐藏推理内容不发送；可见正文中的敏感信息不自动脱敏。草稿不作为模型输入，只持久保存开关。详见[兼容性说明](docs/compatibility.zh-CN.md)与[验证证据](docs/validation.md)。
+安装后默认开启。助手回复结束、打开符合条件的会话或点「换一组」时，新生成最多取最近六条非空可见问答（共 `12,000` 字符），通过宿主配置的网关调用 `llm.oneshot`（`composer_predictions`，超时 `150000ms`）；经校验的缓存无需再推理。系统、工具与隐藏推理内容不发送；可见正文中的敏感信息不自动脱敏。草稿不作为模型输入，本地仅通过插件存储保存开关状态与显示/交互偏好（数量、布局、行数、触发方式、草稿策略、语言、快捷键角标）。详见[兼容性说明](docs/compatibility.zh-CN.md)与[验证证据](docs/validation.md)。
 
 ---
 

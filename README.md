@@ -14,8 +14,11 @@
 hermes plugins install composer-predictions
 ```
 
-> **Portal Composer Native · Zero-Idle Footprint · 2D Arrow + Hover Glider · Inline Settings & FLIP Layout · Editable Draft Only (Never Auto-Sends) · 0B Cache Drift · 130/130 Tests**<br>
-> **新版 Portal 输入框原生适配 · 未出预测 0 占位 · 方向键/悬停柔光滑动高亮 · 内嵌设置与 FLIP 丝滑切列 · 仅填可编辑草稿（绝不自动发送）· 0B 缓存污染 · 130/130 测试通过**
+> **Built for Hermes 1.0 (Portal Composer) · Zero-Idle Footprint · 2D Arrow + Hover Glider · Inline Settings & FLIP Layout · Editable Draft Only (Never Auto-Sends) · 130/130 Tests**<br>
+> **专为 Hermes 1.0（新版 Portal 输入框）打造 · 未出预测 0 占位 · 方向键/悬停柔光滑动高亮 · 内嵌设置与 FLIP 丝滑切列 · 仅填可编辑草稿（绝不自动发送）· 130/130 测试通过**
+>
+> **Version note / 版本提示：** **`v0.4.0`** is adapted specifically for **Hermes 1.0** (the redesigned Portal Desktop app). If you are still using an earlier **pre-1.0** Hermes Desktop release, please install **[`v0.3.1`](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1)** instead.<br>
+> **`v0.4.0`** 面向 **Hermes 1.0** 新版桌面端前端专门适配；如果你仍在使用 **1.0 之前的旧版 Hermes Desktop**，请前往安装上一版本 **[`v0.3.1`](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1)**。
 
 ### Visual Showcase · 实机视觉与交互动图
 
@@ -62,6 +65,8 @@ hermes plugins install composer-predictions
 
 ### Quick Install
 
+> **Hermes 1.0 requirement:** **`v0.4.0`** is tailored for **Hermes 1.0** (Portal Composer). If you are running an older **pre-1.0** version of Hermes Desktop, download and install **[`v0.3.1`](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1)** instead.
+
 The official catalog installs its currently pinned version. To install **`v0.4.0`** directly, download the ZIP from [GitHub Releases](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.4.0), extract it, and run `node scripts/install.mjs` in the extracted directory (add `--force` to back up and replace an existing copy).
 
 - **Hermes Desktop UI (Recommended):** Open **Skills & Tools → Plugins**, search **`composer-predictions`** (*Hermes Composer Predictions*), and click **Install**.
@@ -100,12 +105,13 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 
 ### Interaction, Compatibility & Rule 13 Disclosure
 
-- **Language and layout:** Controls follow the user's language (Chinese or English); no separate language selector. Up to four full-prompt cards render in a responsive grid (`2-line` clamp on compact widths with full-text hover/focus fallback; the inserted draft is never clipped).
-- **Controls:** The `I✦` icon at the left toggles predictions. **New suggestions** (`Option/Alt + R`) refreshes the grid and keeps keyboard focus. Animations respect `prefers-reduced-motion`. Hidden chat tabs do not generate for the visible composer; ambiguous split panes do not guess a destination.
-- **Two compatibility layers:**
-  1. **Bottom prediction cards (Active on released Hermes Desktop `>=0.23.0`):** uses public `getDraft` / `setDraft` + `llm.oneshot` with zero DOM hacks.
-  2. **Optional in-composer gray preview (Forward-compatible with [PR #151206](https://github.com/NousResearch/hermes-agent/pull/151206)):** adds **Tab** cycle / **→** accept into draft / **Esc** dismiss with strict scoped opaque-handle cleanup. See [compatibility](docs/compatibility.md).
-- **Model, privacy & cost (Rule 13):** Enabled by default. After a completed reply, an eligible session open, or **New suggestions**, a new generation sends at most the latest six nonempty visible user/assistant messages (`12,000` text characters) through the configured gateway via `llm.oneshot` (`composer_predictions`, `150000ms` timeout). A validated cached result needs no inference. System/tool entries and hidden reasoning are excluded; secrets in visible chat are not redacted. The local draft is not model input. Only the enabled switch is saved.
+- **Language and layout:** Controls follow the host/user language (Chinese or English), with an optional inline override (`Auto / EN / ZH`) inside the settings popover. Up to four full-prompt cards render in a configurable symmetric grid (`Auto / 1-col / 2-col`, `1 / 2 / Full` lines, with full-text hover/focus fallback; the inserted draft is never clipped).
+- **Controls:** On **Hermes 1.0** (Portal Composer), the `I✦` icon sits inline in `composer.actions` beside the send button while the tray collapses to zero height when idle; older hosts render the toggle inside the bottom strip. Use `→` / `←` / `↑` / `↓` (or double-`Tab`), `Enter` to insert draft only, `Esc` to return to typing, and **New suggestions** (`Option/Alt + R`) to refresh. Animations respect `prefers-reduced-motion`. Hidden chat tabs do not generate for the visible composer; ambiguous split panes do not guess a destination.
+- **Compatibility & version guidance:**
+  1. **Hermes 1.0 (Recommended — `v0.4.0`):** Tailored for the redesigned Portal Composer (`composer.actions` + `composer.bottom`, zero-idle footprint, inline settings, 2D arrow/hover glider, FLIP layout).
+  2. **Pre-1.0 Hermes Desktop (Use `v0.3.1`):** If you have not upgraded to Hermes 1.0 yet, install [`v0.3.1`](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1) for the classic pre-1.0 layout.
+  3. **Optional in-composer gray preview (Forward-compatible with [PR #151206](https://github.com/NousResearch/hermes-agent/pull/151206)):** adds **Tab** cycle / **→** accept into draft / **Esc** dismiss with strict scoped opaque-handle cleanup. See [compatibility](docs/compatibility.md).
+- **Model, privacy & cost (Rule 13):** Enabled by default. After a completed reply, an eligible session open, or **New suggestions**, a new generation sends at most the latest six nonempty visible user/assistant messages (`12,000` text characters) through the configured gateway via `llm.oneshot` (`composer_predictions`, `150000ms` timeout). A validated cached result needs no inference. System/tool entries and hidden reasoning are excluded; secrets in visible chat are not redacted. The local draft is not model input. Only the enabled switch and local display/behavior preferences (`count`, `layout`, `lines`, `trigger`, `draft`, `language`, `hints`) are saved via plugin storage.
 
 ---
 
@@ -127,6 +133,8 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 - **旧会话秒复用，绝不串稿：** 重开未变动的同一轮会话直接复用已校验建议；切换分屏、编辑历史或重连后，迟到结果绝不写入错误草稿。
 
 ### 快速安装
+
+> **Hermes 1.0 适配说明：** **`v0.4.0`** 专为 **Hermes 1.0** 新版前端（Portal 输入框）适配。如果你当前仍在使用 **Hermes 1.0 之前的旧版桌面端**，请下载并安装上一版本 **[`v0.3.1`](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1)**。
 
 目录安装的是上游当前收录的版本。如需直接安装最新的 **`v0.4.0`**，请在 [GitHub Releases](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.4.0) 下载 ZIP，解压后进入目录运行 `node scripts/install.mjs`（如需备份并替换已有副本，追加 `--force`）。
 
@@ -164,12 +172,12 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 | **运行时外部依赖** | **零**第三方运行时 npm 包——仅导入宿主内置 `@hermes/plugin-sdk`、`react`、`react/jsx-runtime`。 |
 | **测试与官方准入** | **130/130** 项单测与沙盒安装测试通过；**13/13** 项官方 `hermes plugins validate` 准入检查通过（`security scan — safe`）。 |
 
-### 交互细节、双层兼容与第 13 条透明披露
+### 交互细节、版本兼容与第 13 条透明披露
 
-- **语言与排版：** 控件随用户用语显示中文或英文，不另占语言选择框。最多 4 张完整提示词卡片按容器宽度自适应双列/单列排布，最多显示两行（溢出时悬停或聚焦显示全文，填入草稿永不截断）。
-- **操作：** 左侧 `I✦` 图标切换预测；右侧「换一组」（`Option/Alt + R`）重新生成并保留键盘焦点。后台聊天标签不会替当前输入框生成；多窗格无法确认归属时不填稿。
-- **两层宿主兼容：** 现行正式版 Hermes Desktop（`>=0.23.0`）原生渲染底部预测卡片；在包含 [PR #151206](https://github.com/NousResearch/hermes-agent/pull/151206) 的宿主上自动渐进增强支持输入框内联灰字预览（**Tab** 轮换 / **→** 填入草稿 / **Esc** 隐藏）。详见[兼容性文档](docs/compatibility.zh-CN.md)与[独立中文文档](README.zh-CN.md)。
-- **模型、隐私与费用（Rule 13）：** 安装后默认开启。助手回复结束、打开符合条件的会话或点「换一组」时，新生成最多取最近六条非空可见问答（共 `12,000` 字符），通过宿主配置的网关调用 `llm.oneshot`（`composer_predictions`，超时 `150000ms`）；经校验的缓存无需再推理。系统、工具与隐藏推理内容不发送；可见正文中的敏感信息不自动脱敏。草稿不作为模型输入，只持久保存开关。
+- **语言与排版：** 控件随宿主/用户用语显示中文或英文，也可在悬浮设置窗内随时切换（`自动 / 中文 / 英文`）。最多 4 张完整提示词卡片支持 `自动 / 单列 / 双列` 与 `1 行 / 2 行 / 全文` 实时调整（溢出时悬停或聚焦显示全文，填入草稿永不截断）。
+- **操作：** 在 **Hermes 1.0**（Portal 输入框）上，`I✦` 开关内嵌在发送键旁（`composer.actions`），未出预测时底部 0 占位；支持空输入框直接按 `→` / `←` / `↑` / `↓`（及双 `Tab`）选卡、`Enter` 仅填草稿、`Esc` 回输入框，以及右侧「换一组」（`Option/Alt + R`）与精准设置。后台聊天标签不会替当前输入框生成；多窗格无法确认归属时不填稿。
+- **版本对应关系：** **`v0.4.0`** 面向 **Hermes 1.0** 新版桌面端打造；若你仍在使用 **1.0 之前的旧版 Hermes Desktop**，请安装旧版 **[`v0.3.1`](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1)**。同时兼容包含 [PR #151206](https://github.com/NousResearch/hermes-agent/pull/151206) 的内联灰字预览宿主。详见[兼容性文档](docs/compatibility.zh-CN.md)与[独立中文文档](README.zh-CN.md)。
+- **模型、隐私与费用（Rule 13）：** 安装后默认开启。助手回复结束、打开符合条件的会话或点「换一组」时，新生成最多取最近六条非空可见问答（共 `12,000` 字符），通过宿主配置的网关调用 `llm.oneshot`（`composer_predictions`，超时 `150000ms`）；经校验的缓存无需再推理。系统、工具与隐藏推理内容不发送；可见正文中的敏感信息不自动脱敏。草稿不作为模型输入，本地仅通过插件存储保存开关状态与显示/交互偏好（数量、布局、行数、触发方式、草稿策略、语言、快捷键角标）。
 
 ---
 
