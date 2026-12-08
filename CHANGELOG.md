@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0 — 2026-12-09
+
+**Portal Composer Native, 2D Keyboard + Hover Glider, Inline Settings & Smooth FLIP Motion — 新版 Portal 输入框原生适配、二维方向键与悬停联动高亮框、内嵌设置与 FLIP 丝滑切列。**
+
+- **Portal Composer zero-idle integration:** Moves the `I✦` switch inline into `composer.actions` beside the send button while rendering full-width symmetric prediction cards inside `composer.bottom` (eliminating duplicate top borders). Collapses cleanly to `0px` extra vertical space when idle, loading, or disabled, then reveals smoothly (`180ms`) once predictions land.
+- **2D keyboard navigation & unified glider:** Press `→` / `←` directly from an empty composer (or double-`Tab`) to enter candidates, use `↑` / `↓` to jump rows in 2×2 / multi-row grids (single-row layouts and the editor never intercept `↑` / `↓`), `Enter` to populate editable draft only, and `Esc` to return to typing. A shared `135ms` soft breathing highlight glider smoothly tracks both keyboard focus and mouse hover using Portal's dual-mode brand accent (`#8585ff` dark / `#0000f2` light).
+- **Inline precision settings & native settings page:** Adds live controls for Count (`2/3/4`), Layout (`Auto/1-col/2-col`), Lines (`1/2/Full`), Trigger (`Auto/Manual`), Draft Policy (`Confirm/Replace/Append`), Language (`Auto/EN/ZH`), and Shortcut Badges.
+- **Smooth FLIP layout morphing & 3→4 retain-in-hold:** Switching `1-col ↔ 2-col` animates container height and card positions via `180ms` GPU FLIP (`translate3d`, zero text scaling). Raising count (`3 → 4`) or switching language keeps existing cards visible in calm `hold` state while regenerating—never retracting the tray or closing settings.
+- **Accessibility & verification:** Full `prefers-reduced-motion: reduce` degradation (zero running CSS/WAAPI animations, static `1px` focus ring preserved). Expanded unit test suite to **130/130** passing tests.
+
+- **新版 Portal 输入框零空闲占位适配：** 开关内嵌至 `composer.actions`（发送键旁），预测栏留在框内 `composer.bottom` 整宽对称排布并去掉上方重复横线；未出预测或关闭时底部完全收起不占空间，就绪后以 `180ms` 轻量过渡展开。
+- **二维方向键直选与键盘/悬停联动柔光高亮框：** 空输入框直接按 `→` / `←`（及双 `Tab`）进入候选，`2×2` 及多行支持 `↑` / `↓` 按列切行（单行与输入框内不拦截），`Enter` 只填草稿不发送、`Esc` 回输入框；`135ms` 柔光呼吸高亮框同步跟随键盘与悬停滑动，深浅色自动匹配 Portal 品牌强调色（深色 `#8585ff` / 浅色 `#0000f2`）。
+- **内嵌精准设置与原生设置页：** 支持实时调节数量（`2/3/4`）、布局（`自动/单列/双列`）、行数（`1/2/全文`）、触发方式（`自动/手动`）、已有草稿策略（`确认/替换/追加`）、语言（`自动/中文/英文`）与快捷键角标。
+- **FLIP 丝滑切列与 3→4 保留原卡不撤回：** 单列/双列切换采用 `180ms` 纯 GPU FLIP 高度与位移动效消除硬跳卡顿；数量从 3 调到 4 或切语言时保留旧卡片进入 `hold` 态，绝不撤回整栏或关闭设置弹窗。
+- **无障碍降级与测试覆盖：** 系统开启「减少动态效果」时自动关闭所有呼吸、滑动、展开与 FLIP 动画并保留静息 `1px` 高亮框；单测扩展至 **130/130** 全部通过。
+
+## 0.3.1 — 2026-12-03
+
+- Direct 2-line full-prompt cards in a responsive 2-column grid (1-column on narrow panes), replacing short labels; aligned prompt schema and `jsxs` rendering stability with sister plugins.
+- 直出两行完整提示词响应式双列/单列卡片，对齐三端姐妹插件输出协议并修复 `jsxs` 渲染稳定性。
+
 ## 0.2.0 — 2026-12-01
 
 **Decide your next step in one glance — 帮你一眼做下一步判断。**

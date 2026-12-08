@@ -196,11 +196,11 @@ for (const [locale, name, on, off] of [
   })
 }
 
-test('the control bar (switch and refresh) precedes the suggestion grid in tab order', async t => {
+test('the control bar (switch, refresh and settings) precedes the suggestion grid in tab order', async t => {
   const f = await fixture(t)
   assert.equal(f.document.querySelector('select, [role="combobox"]'), null)
   assert.deepEqual([...f.document.querySelectorAll('button,select')].map(node => node.getAttribute('aria-label') || node.textContent),
-    ['Composer predictions', 'Regenerate predictions', ...TEXTS])
+    ['Composer predictions', 'Regenerate predictions', 'Prediction settings', ...TEXTS])
   assert.equal(f.calls.filter(call => call.method === 'llm.oneshot').length, 1)
 })
 
@@ -932,4 +932,598 @@ test('loss of connection identity invalidates reuse even if the host reuses the 
   await f.act(() => f.connectionId.set('local'))
   assert.equal(llms(f).length, 3)
   assert.ok(f.button(prompt))
+})
+
+const SETTINGS_KEY = 'prediction-settings'
+const settingsTrigger = f => f.document.querySelector('[data-prediction-settings]')
+const settingsPanel = f => f.document.querySelector('[data-prediction-settings-panel]')
+const grid = f => f.document.querySelector('[data-prediction-grid]')
+const cards = f => [...f.document.querySelectorAll('[data-prediction-chip]')]
+const choose = (f, key, label, root = settingsPanel(f)) =>
+  f.click([...root.querySelectorAll(`[data-prediction-setting-row="${key}"] button`)].find(button => button.textContent === label))
+
+test('settings defaults render without writing to storage and the legacy switch keeps its own key', async t => {
+  const active = await fixture(t)
+  await active.click(settingsTrigger(active))
+  assert.deepEqual([...settingsPanel(active).querySelectorAll('[aria-pressed="true"]')].map(el => el.textContent),
+    ['4', 'Auto', '2', 'Auto', 'Confirm', 'Auto'])
+  assert.equal(settingsPanel(active).querySelector('[role="switch"]').checked, true)
+  assert.deepEqual([...active.storage], [])
+  assert.equal(active.document.querySelectorAll('[data-prediction-badge]').length, 4)
+
+  const storage = new Map([['enabled', false]])
+  const f = await fixture(t, { storage })
+  assert.equal(llms(f).length, 0)
+  await f.click(settingsTrigger(f))
+  await choose(f, 'layout', '1-col')
+  assert.equal(storage.get('enabled'), false)
+  assert.equal(storage.get(SETTINGS_KEY).layout, 'single')
+  assert.equal(llms(f).length, 0)
+})
+
+test('partial and invalid stored settings sanitize and valid edits survive a new registration', async t => {
+  const storage = new Map([[SETTINGS_KEY, {
+    count: '2', layout: 'two', lines: 5, trigger: 'later', draftPolicy: 'trash',
+    showShortcutBadges: 'false', language: 'ja', extra: true
+  }]])
+  const f = await fixture(t, { storage })
+  assert.equal(grid(f).dataset.count, '4')
+  assert.equal(grid(f).dataset.layout, 'two')
+  assert.equal(grid(f).dataset.lines, '2')
+  await f.click(settingsTrigger(f))
+  await choose(f, 'lines', 'Full')
+  await f.click(settingsPanel(f).querySelector('input'))
+  assert.deepEqual({ ...storage.get(SETTINGS_KEY) }, {
+    count: 4, layout: 'two', lines: 0, trigger: 'auto',
+    draftPolicy: 'confirm', showShortcutBadges: false, language: 'auto'
+  })
+
+  const reloaded = await fixture(t, { storage })
+  assert.equal(grid(reloaded).dataset.layout, 'two')
+  assert.equal(grid(reloaded).dataset.lines, '0')
+  assert.equal(reloaded.document.querySelectorAll('[data-prediction-badge]').length, 0)
+})
+
+for (const count of [2, 3]) {
+  test(`request and output respect a stored count of ${count}`, async t => {
+    const f = await fixture(t, { storage: new Map([[SETTINGS_KEY, { count }]]) })
+    assert.match(llms(f)[0].params.instructions, new RegExp(`offer ${count} distinct messages`))
+    assert.equal(llms(f)[0].params.max_tokens, count * 256)
+    assert.equal(cards(f).length, count)
+    assert.equal(f.guidance.get().suggestions.length, count)
+    assert.deepEqual(Array.from(published(f).at(-1)[1].suggestions), TEXTS.slice(0, count))
+  })
+}
+
+test('layout, line clamp, count and shortcut hints update live, and raising count refreshes the turn', async t => {
+  const f = await fixture(t)
+  await f.click(settingsTrigger(f))
+  await choose(f, 'layout', '1-col')
+  assert.equal(grid(f).dataset.layout, 'single')
+  await choose(f, 'lines', '1')
+  assert.equal(grid(f).dataset.lines, '1')
+  await choose(f, 'layout', '2-col')
+  await choose(f, 'lines', 'Full')
+  assert.equal(grid(f).dataset.layout, 'two')
+  assert.equal(grid(f).dataset.lines, '0')
+  await f.click(settingsPanel(f).querySelector('input'))
+  assert.equal(f.document.querySelectorAll('[data-prediction-badge]').length, 0)
+  await choose(f, 'count', '2')
+  assert.equal(cards(f).length, 2)
+  assert.deepEqual(Array.from(published(f).at(-1)[1].suggestions), TEXTS.slice(0, 2))
+  assert.equal(llms(f).length, 1)
+  await choose(f, 'count', '3')
+  assert.equal(llms(f).length, 2)
+  assert.match(llms(f).at(-1).params.instructions, /offer 3 distinct/)
+  assert.equal(cards(f).length, 3)
+})
+
+test('stored manual mode skips automatic inference and supports both Refresh and Alt+R', async t => {
+  const f = await fixture(t, { storage: new Map([[SETTINGS_KEY, { trigger: 'manual' }]]) })
+  assert.equal(llms(f).length, 0)
+  await f.complete()
+  assert.equal(llms(f).length, 0)
+  await f.retry()
+  assert.equal(llms(f).length, 1)
+  assert.equal(cards(f).length, 4)
+  await f.complete()
+  assert.equal(llms(f).length, 1)
+  assert.equal(cards(f).length, 0)
+  assert.equal((await f.keydown(f.document.body, 'r', { altKey: true, code: 'KeyR' })).defaultPrevented, true)
+  assert.equal(llms(f).length, 2)
+})
+
+test('switching to manual during history validation suppresses pending automatic inference', async t => {
+  const history = deferred()
+  const f = await fixture(t, {
+    request: (method) => method === 'session.history' ? history.promise : output()
+  })
+  await f.click(settingsTrigger(f))
+  await choose(f, 'trigger', 'Manual')
+  await f.act(() => history.resolve(HISTORY))
+  await f.complete()
+  assert.equal(llms(f).length, 0)
+  await f.retry()
+  assert.equal(llms(f).length, 1)
+})
+
+test('live draft policies confirm, replace without a read and append with a newline', async t => {
+  let reads = 0
+  let draft = 'My unsent work'
+  const f = await fixture(t, {
+    getDraft: () => { reads++; return draft },
+    setDraft: (_, value) => { draft = value; return true }
+  })
+  await f.click(cards(f)[0])
+  assert.deepEqual(f.insertions, [])
+  await f.click(cards(f)[0])
+  assert.equal(draft, TEXTS[0])
+  assert.equal(reads, 2)
+
+  await f.click(settingsTrigger(f))
+  await choose(f, 'draftPolicy', 'Replace')
+  await f.click(cards(f)[1])
+  assert.equal(draft, TEXTS[1])
+  assert.equal(reads, 2)
+
+  await f.click(settingsTrigger(f))
+  await choose(f, 'draftPolicy', 'Append')
+  await f.click(cards(f)[2])
+  assert.equal(draft, `${TEXTS[1]}\n${TEXTS[2]}`)
+  assert.equal(reads, 3)
+  assert.deepEqual(f.sends, [])
+})
+
+test('append fails closed on an older host without draft reads', async t => {
+  const f = await fixture(t, { storage: new Map([[SETTINGS_KEY, { draftPolicy: 'append' }]]) })
+  assert.ok(cards(f).every(card => card.disabled))
+  await f.keydown(f.document.body, '1', { altKey: true, code: 'Digit1' })
+  assert.deepEqual(f.insertions, [])
+})
+
+test('language override invalidates cached suggestions and follows the current generation setting', async t => {
+  const f = await fixture(t, { history: historyFor('zh-CN'), uiLocale: 'en' })
+  assert.match(llms(f)[0].params.instructions, /Simplified Chinese/)
+  await f.click(settingsTrigger(f))
+  await choose(f, 'language', 'EN')
+  assert.match(llms(f).at(-1).params.instructions, /point of view in English\./)
+  await choose(f, 'language', '中文')
+  assert.match(llms(f).at(-1).params.instructions, /Simplified Chinese/)
+  assert.equal(llms(f).length, 3)
+  await f.remount()
+  assert.equal(llms(f).length, 3)
+  assert.equal(settingsTrigger(f).getAttribute('aria-label'), 'Prediction settings')
+})
+
+test('a language change drops a pending result and manual settings wait for the next refresh', async t => {
+  const old = deferred()
+  let inference = 0
+  const f = await fixture(t, {
+    request: method => {
+      if (method === 'session.history') return HISTORY
+      return ++inference === 1 ? old.promise : output(['New language suggestion'])
+    }
+  })
+  await f.click(settingsTrigger(f))
+  await choose(f, 'trigger', 'Manual')
+  await choose(f, 'language', '中文')
+  await f.act(() => old.resolve(output(['Old language suggestion'])))
+  assert.equal(llms(f).length, 1)
+  assert.equal(cards(f).length, 0)
+  await f.retry()
+  assert.equal(llms(f).length, 2)
+  assert.match(llms(f).at(-1).params.instructions, /Simplified Chinese/)
+  assert.deepEqual(cards(f).map(el => el.textContent), ['New language suggestion'])
+})
+
+test('precision sliders open the focusable dialog, which closes by re-click, outside click and Escape', async t => {
+  const f = await fixture(t, { uiLocale: 'zh' })
+  const button = settingsTrigger(f)
+  button.getBoundingClientRect = () => ({ top: 520, right: 999 })
+  const svg = button.querySelector('svg')
+  assert.equal(svg.getAttribute('viewBox'), '0 0 20 20')
+  assert.equal(svg.getAttribute('stroke-width'), '1.5')
+  assert.deepEqual([...svg.querySelectorAll('svg > circle')].map(el => ['cx', 'cy', 'r'].map(prop => el.getAttribute(prop))),
+    [['12.5', '6.75', '1.85'], ['7.5', '13.25', '1.85']])
+  assert.equal(button.getAttribute('aria-haspopup'), 'dialog')
+  assert.equal(button.getAttribute('aria-expanded'), 'false')
+  await f.click(button)
+  const panel = settingsPanel(f)
+  assert.equal(panel.id, button.getAttribute('aria-controls'))
+  assert.equal(panel.getAttribute('aria-label'), '预测设置')
+  assert.equal(f.document.activeElement, panel)
+  assert.equal(panel.style.width, '280px')
+  assert.equal(panel.style.bottom, `${f.document.defaultView.innerHeight - 520 + 8}px`)
+  assert.equal(settingsPanel(f).querySelector('a'), null)
+
+  await f.click(button)
+  assert.equal(settingsPanel(f), null)
+  await f.click(button)
+  await f.click(f.document.body)
+  assert.equal(settingsPanel(f), null)
+  await f.click(button)
+  const escaped = await f.keydown(settingsPanel(f).querySelector('button'), 'Escape')
+  assert.equal(escaped.defaultPrevented, true)
+  assert.equal(settingsPanel(f), null)
+  assert.equal(f.document.activeElement, button)
+})
+
+test('native settings and quick settings share preferences and use the SDK deep link', async t => {
+  const routes = []
+  const f = await fixture(t, {
+    nativeSettings: true,
+    settingsHref: id => { routes.push(id); return '/settings?plugin=' + encodeURIComponent(id) }
+  })
+  assert.equal(f.settingsPages.length, 1)
+  assert.deepEqual(routes, ['conversation-guidance:predictions'])
+  const native = await f.mountSettings()
+  await choose(f, 'layout', '1-col', native)
+  assert.equal(grid(f).dataset.layout, 'single')
+  await f.click(settingsTrigger(f))
+  assert.equal(settingsPanel(f).querySelector('a').getAttribute('href'), '#/settings?plugin=conversation-guidance%3Apredictions')
+  assert.equal(settingsPanel(f).querySelector('[data-prediction-setting-row="layout"] [aria-pressed="true"]').textContent, '1-col')
+  await choose(f, 'lines', 'Full')
+  assert.equal(native.querySelector('[data-prediction-setting-row="lines"] [aria-pressed="true"]').textContent, 'Full')
+})
+
+test('card keyboard navigation wraps, jumps to endpoints and gives Escape to settings first', async t => {
+  const focusCalls = []
+  const f = await fixture(t, { focusComposer: id => focusCalls.push(id) })
+  const list = cards(f)
+  list[0].focus()
+  assert.equal((await f.keydown(list[0], 'ArrowLeft')).defaultPrevented, true)
+  assert.equal(f.document.activeElement, list.at(-1))
+  await f.keydown(list.at(-1), 'ArrowRight')
+  assert.equal(f.document.activeElement, list[0])
+  await f.keydown(list[0], 'End')
+  assert.equal(f.document.activeElement, list.at(-1))
+  await f.keydown(list.at(-1), 'Home')
+  assert.equal(f.document.activeElement, list[0])
+  assert.equal((await f.keydown(list[0], 'Enter')).defaultPrevented, false)
+  assert.equal((await f.keydown(list[0], ' ')).defaultPrevented, false)
+  await f.click(f.document.activeElement)
+  assert.deepEqual(f.insertions, [['session-1', TEXTS[0]]])
+
+  await f.click(settingsTrigger(f))
+  list[0].focus()
+  await f.keydown(list[0], 'Escape')
+  assert.equal(settingsPanel(f), null)
+  assert.equal(f.document.activeElement, settingsTrigger(f))
+  assert.deepEqual(focusCalls, [])
+  list[0].focus()
+  assert.equal((await f.keydown(list[0], 'Escape')).defaultPrevented, true)
+  assert.deepEqual(focusCalls, ['session-1'])
+  assert.deepEqual(f.sends, [])
+})
+
+test('new Desktop uses the in-composer slot and double Tab enters the candidates without sending', async t => {
+  const f = await fixture(t, { underside: true })
+  const editor = f.document.querySelector('[data-slot="composer-rich-input"]')
+  const control = f.document.getElementById('composer-control')
+  assert.equal(f.contributions[0].area, 'composer.bottom')
+  editor.focus()
+  assert.equal((await f.keydown(editor, 'Tab')).defaultPrevented, false)
+  control.focus() // jsdom does not perform the browser's default Tab navigation.
+  assert.equal((await f.keydown(control, 'Tab')).defaultPrevented, true)
+  const list = cards(f)
+  assert.equal(f.document.activeElement, list[0])
+  await f.keydown(list[0], 'ArrowRight')
+  assert.equal(f.document.activeElement, list[1])
+  await f.keydown(list[1], 'ArrowLeft')
+  assert.equal(f.document.activeElement, list[0])
+  assert.deepEqual(f.insertions, [])
+  await f.click(list[0])
+  assert.deepEqual(f.insertions, [['session-1', TEXTS[0]]])
+  assert.deepEqual(f.sends, [])
+})
+
+test('double Tab leaves drafts, IME, Shift+Tab, other panes and completion alone', async t => {
+  const f = await fixture(t, { underside: true })
+  const editor = f.document.querySelector('[data-slot="composer-rich-input"]')
+  const control = f.document.getElementById('composer-control')
+  for (const [first, second, options] of [
+    [editor, control, { shiftKey: true }],
+    [editor, control, { isComposing: true }],
+    [editor, control, { repeat: true }],
+    [editor, f.document.body, {}]
+  ]) {
+    assert.equal((await f.keydown(first, 'Tab')).defaultPrevented, false)
+    assert.equal((await f.keydown(second, 'Tab', options)).defaultPrevented, false)
+  }
+  editor.textContent = 'keep this draft'
+  await f.keydown(editor, 'Tab')
+  assert.equal((await f.keydown(control, 'Tab')).defaultPrevented, false)
+  editor.textContent = ''
+  const drawer = f.document.createElement('div')
+  drawer.dataset.slot = 'composer-completion-drawer'
+  editor.parentElement.append(drawer)
+  await f.keydown(editor, 'Tab')
+  assert.equal((await f.keydown(control, 'Tab')).defaultPrevented, false)
+  assert.deepEqual(f.insertions, [])
+})
+
+test('with composer.actions, the bottom tray stays collapsed before predictions appear and spans full width once ready', async t => {
+  const pending = deferred()
+  const f = await fixture(t, { actions: true, request: method => method === 'session.history' ? HISTORY : pending.promise })
+  const surface = f.document.querySelector('[data-prediction-surface]')
+  const inlineToggle = f.document.querySelector('#actions-root [data-prediction-action-toggle]')
+  assert.equal(surface.style.gridColumn, '1 / -1')
+  assert.ok(inlineToggle)
+  assert.equal(inlineToggle.getAttribute('data-loading'), 'on')
+  assert.equal(f.document.querySelector('[data-composer-predictions]'), null)
+  await f.act(() => pending.resolve(output()))
+  const tray = f.document.querySelector('[data-composer-predictions]')
+  assert.ok(tray)
+  assert.equal(tray.hasAttribute('data-inline-toggle'), true)
+  assert.equal(inlineToggle.getAttribute('data-loading'), 'off')
+  assert.equal(f.document.querySelectorAll('#root [role="switch"]').length, 0)
+  assert.equal(cards(f).length, TEXTS.length)
+  await f.click(inlineToggle)
+  assert.equal(inlineToggle.getAttribute('aria-checked'), 'false')
+  assert.equal(f.document.querySelector('[data-composer-predictions]'), null)
+  assert.deepEqual(f.sends, [])
+})
+
+test('with composer.actions, failure and manual mode still surface the compact bottom bar', async t => {
+  const failed = await fixture(t, { actions: true, output: { text: '{}' } })
+  assert.ok(failed.document.querySelector('[data-composer-predictions][data-inline-toggle]'))
+  assert.ok(status(failed))
+  const manual = await fixture(t, { actions: true, storage: new Map([[SETTINGS_KEY, { trigger: 'manual' }]]) })
+  assert.ok(manual.document.querySelector('[data-composer-predictions][data-inline-toggle]'))
+  assert.ok(manual.document.querySelector('[data-prediction-refresh]'))
+})
+
+test('ArrowRight and ArrowLeft from an empty editor or idle window enter and cycle candidates directly', async t => {
+  const f = await fixture(t, { actions: true })
+  const editor = f.document.querySelector('[data-slot="composer-rich-input"]')
+  const list = cards(f)
+  editor.focus()
+  assert.equal((await f.keydown(editor, 'ArrowRight')).defaultPrevented, true)
+  assert.equal(f.document.activeElement, list[0])
+  await f.keydown(list[0], 'ArrowRight')
+  assert.equal(f.document.activeElement, list[1])
+  await f.keydown(list[1], 'Escape')
+  assert.equal(f.document.activeElement, editor)
+  assert.equal((await f.keydown(editor, 'ArrowLeft')).defaultPrevented, true)
+  assert.equal(f.document.activeElement, list.at(-1))
+  editor.textContent = 'draft text'
+  editor.focus()
+  assert.equal((await f.keydown(editor, 'ArrowRight')).defaultPrevented, false)
+  editor.textContent = '\u200B'
+  assert.equal((await f.keydown(f.document.body, 'ArrowRight')).defaultPrevented, true)
+  assert.equal(f.document.activeElement, list[0])
+  assert.deepEqual(f.sends, [])
+})
+
+test('2x2 and multi-row layouts switch rows with ArrowUp/ArrowDown, while single-row cards and the editor never intercept them', async t => {
+  const f = await fixture(t, { actions: true })
+  const editor = f.document.querySelector('[data-slot="composer-rich-input"]')
+  const list = cards(f)
+  assert.equal(list.length, 4)
+  assert.equal(f.document.querySelector('[data-prediction-nav-hint]')?.textContent, 'Arrow keys to select')
+
+  // Editor must never intercept ArrowUp/ArrowDown (empty or with text).
+  editor.focus()
+  assert.equal((await f.keydown(editor, 'ArrowUp')).defaultPrevented, false)
+  assert.equal((await f.keydown(editor, 'ArrowDown')).defaultPrevented, false)
+  assert.equal(f.document.activeElement, editor)
+  editor.textContent = 'line 1\nline 2'
+  assert.equal((await f.keydown(editor, 'ArrowUp')).defaultPrevented, false)
+  assert.equal((await f.keydown(editor, 'ArrowDown')).defaultPrevented, false)
+  editor.textContent = ''
+
+  // 2x2 grid (640px surface, 4 items -> [0,1] / [2,3]): vertical switching keeps column and wraps.
+  list[0].focus()
+  assert.equal((await f.keydown(list[0], 'ArrowDown')).defaultPrevented, true)
+  assert.equal(f.document.activeElement, list[2])
+  assert.equal((await f.keydown(list[2], 'ArrowDown')).defaultPrevented, true)
+  assert.equal(f.document.activeElement, list[0])
+  assert.equal((await f.keydown(list[0], 'ArrowUp')).defaultPrevented, true)
+  assert.equal(f.document.activeElement, list[2])
+  list[1].focus()
+  assert.equal((await f.keydown(list[1], 'ArrowDown')).defaultPrevented, true)
+  assert.equal(f.document.activeElement, list[3])
+  assert.equal((await f.keydown(list[3], 'ArrowUp')).defaultPrevented, true)
+  assert.equal(f.document.activeElement, list[1])
+
+  // Single-row layout (2 cards side by side): ArrowUp/ArrowDown must not be intercepted.
+  const singleRow = await fixture(t, {
+    actions: true,
+    history: historyFor('zh-CN'),
+    storage: new Map([[SETTINGS_KEY, { count: 2, layout: 'auto' }]])
+  })
+  assert.equal(singleRow.document.querySelector('[data-prediction-nav-hint]')?.textContent, '直接按方向键选择')
+  const pair = cards(singleRow)
+  assert.equal(pair.length, 2)
+  for (const [i, btn] of pair.entries()) {
+    btn.getBoundingClientRect = () => ({ top: 400, bottom: 436, left: i * 300, right: i * 300 + 290, width: 290, height: 36 })
+  }
+  pair[0].focus()
+  assert.equal((await singleRow.keydown(pair[0], 'ArrowDown')).defaultPrevented, false)
+  assert.equal((await singleRow.keydown(pair[0], 'ArrowUp')).defaultPrevented, false)
+  assert.equal(singleRow.document.activeElement, pair[0])
+
+  // 2+1 layout (two-col with 3 cards): col 1 moves down to the full-width 3rd card, then up to col 0.
+  const twoPlusOne = await fixture(t, {
+    actions: true,
+    storage: new Map([[SETTINGS_KEY, { count: 3, layout: 'two' }]])
+  })
+  const trio = cards(twoPlusOne)
+  assert.equal(trio.length, 3)
+  trio[0].getBoundingClientRect = () => ({ top: 400, bottom: 436, left: 0, right: 300, width: 300, height: 36 })
+  trio[1].getBoundingClientRect = () => ({ top: 400, bottom: 436, left: 306, right: 606, width: 300, height: 36 })
+  trio[2].getBoundingClientRect = () => ({ top: 442, bottom: 478, left: 0, right: 606, width: 606, height: 36 })
+  trio[1].focus()
+  assert.equal((await twoPlusOne.keydown(trio[1], 'ArrowDown')).defaultPrevented, true)
+  assert.equal(twoPlusOne.document.activeElement, trio[2])
+  assert.equal((await twoPlusOne.keydown(trio[2], 'ArrowUp')).defaultPrevented, true)
+  assert.equal(twoPlusOne.document.activeElement, trio[0])
+})
+
+test('focus glider appears in place on first card, glides left-to-right across cards and clears on blur', async t => {
+  const f = await fixture(t, { actions: true })
+  const wrap = f.document.querySelector('[data-prediction-grid-wrap]')
+  const list = cards(f)
+  wrap.getBoundingClientRect = () => ({ top: 400, bottom: 480, left: 20, right: 640, width: 620, height: 80 })
+  list[0].getBoundingClientRect = () => ({ top: 400, bottom: 436, left: 20, right: 326, width: 306, height: 36 })
+  list[1].getBoundingClientRect = () => ({ top: 400, bottom: 436, left: 332, right: 638, width: 306, height: 36 })
+  list[2].getBoundingClientRect = () => ({ top: 442, bottom: 478, left: 20, right: 326, width: 306, height: 36 })
+  list[3].getBoundingClientRect = () => ({ top: 442, bottom: 478, left: 332, right: 638, width: 306, height: 36 })
+
+  const glider = () => f.document.querySelector('[data-prediction-glider]')
+  assert.equal(glider().getAttribute('data-active'), 'false')
+  await f.act(() => list[0].focus())
+  assert.equal(glider().getAttribute('data-active'), 'true')
+  assert.equal(glider().getAttribute('data-glide'), 'off')
+  assert.equal(glider().style.transform, 'translate3d(0px, 0px, 0)')
+  assert.equal(glider().style.width, '306px')
+
+  await f.keydown(list[0], 'ArrowRight')
+  assert.equal(f.document.activeElement, list[1])
+  assert.equal(glider().getAttribute('data-active'), 'true')
+  assert.equal(glider().getAttribute('data-glide'), 'on')
+  assert.equal(glider().style.transform, 'translate3d(312px, 0px, 0)')
+
+  await f.keydown(list[1], 'ArrowDown')
+  assert.equal(f.document.activeElement, list[3])
+  assert.equal(glider().style.transform, 'translate3d(312px, 42px, 0)')
+
+  await f.keydown(list[3], 'Escape')
+  assert.equal(glider().getAttribute('data-active'), 'false')
+
+  // Mouse hover glides across cards and yields back to keyboard focus or fades out on leave.
+  const view = f.document.defaultView
+  const hover = node => f.act(() => node.dispatchEvent(new view.MouseEvent('mouseover', { bubbles: true })))
+  const leaveGrid = () => f.act(() => {
+    const g = f.document.querySelector('[data-prediction-grid]')
+    g.dispatchEvent(new view.MouseEvent('mouseout', { bubbles: true, relatedTarget: f.document.body }))
+  })
+  await hover(list[0])
+  assert.equal(glider().getAttribute('data-active'), 'true')
+  assert.equal(glider().getAttribute('data-glide'), 'off')
+  assert.equal(glider().style.transform, 'translate3d(0px, 0px, 0)')
+
+  await hover(list[1])
+  assert.equal(glider().getAttribute('data-active'), 'true')
+  assert.equal(glider().getAttribute('data-glide'), 'on')
+  assert.equal(glider().style.transform, 'translate3d(312px, 0px, 0)')
+
+  // Keyboard focus while hovering moves glider to keyboard card; mouseleave returns to keyboard card.
+  await f.act(() => list[2].focus())
+  assert.equal(glider().style.transform, 'translate3d(0px, 42px, 0)')
+  await hover(list[3])
+  assert.equal(glider().style.transform, 'translate3d(312px, 42px, 0)')
+  await leaveGrid()
+  assert.equal(glider().getAttribute('data-active'), 'true')
+  assert.equal(glider().style.transform, 'translate3d(0px, 42px, 0)')
+
+  // Leaving both focus and hover hides the glider cleanly.
+  await f.keydown(list[2], 'Escape')
+  assert.equal(glider().getAttribute('data-active'), 'false')
+})
+
+test('raising count from 3 to 4 retains existing cards in hold state without retracting the tray or closing settings', async t => {
+  const pending4 = deferred()
+  let round = 0
+  const f = await fixture(t, {
+    actions: true,
+    storage: new Map([[SETTINGS_KEY, { count: 3 }]]),
+    request: method => {
+      if (method === 'session.history') return HISTORY
+      return ++round === 1 ? output(TEXTS.slice(0, 3)) : pending4.promise
+    }
+  })
+  assert.equal(cards(f).length, 3)
+  await f.click(settingsTrigger(f))
+  assert.ok(settingsPanel(f))
+  await choose(f, 'count', '4')
+  // Tray and settings dialog must remain open while generating the 4th card.
+  assert.equal(f.document.querySelector('[data-prediction-reveal]')?.getAttribute('data-open'), 'true')
+  assert.ok(settingsPanel(f))
+  assert.equal(f.document.querySelector('[data-composer-predictions]')?.dataset.swap, 'hold')
+  assert.equal(cards(f).length, 3)
+  assert.ok(cards(f).every(card => card.disabled))
+  await f.act(() => pending4.resolve(output(TEXTS)))
+  assert.equal(f.document.querySelector('[data-prediction-reveal]')?.getAttribute('data-open'), 'true')
+  assert.ok(settingsPanel(f))
+  assert.equal(cards(f).length, 4)
+  assert.ok(cards(f).every(card => !card.disabled))
+})
+
+test('switching 1-col and 2-col runs FLIP height/transform animations only when motion is allowed', async t => {
+  const f = await fixture(t, { actions: true })
+  const view = f.document.defaultView
+  view.matchMedia = query => ({ matches: query.includes('no-preference') })
+  const wrap = f.document.querySelector('[data-prediction-grid-wrap]')
+  const animateCalls = []
+  let mode = 'two'
+  const bindRects = () => {
+    wrap.getBoundingClientRect = () => ({ top: 400, bottom: mode === 'single' ? 560 : 480, left: 0, right: 620, width: 620, height: mode === 'single' ? 160 : 80 })
+    wrap.animate = (keyframes, opts) => {
+      animateCalls.push({ target: 'wrap', keyframes, opts })
+      return { finished: Promise.resolve(), cancel() {} }
+    }
+    for (const [i, chip] of cards(f).entries()) {
+      const col = mode === 'single' ? 0 : i % 2
+      const row = mode === 'single' ? i : Math.floor(i / 2)
+      chip.getBoundingClientRect = () => ({
+        top: 400 + row * 40, bottom: 434 + row * 40,
+        left: col * 310, right: col * 310 + (mode === 'single' ? 620 : 304),
+        width: mode === 'single' ? 620 : 304, height: 34
+      })
+      const item = chip.closest('[data-prediction-grid] > *') || chip
+      item.animate = (keyframes, opts) => {
+        animateCalls.push({ target: `chip-${i}`, keyframes, opts })
+        return { finished: Promise.resolve(), cancel() {} }
+      }
+    }
+  }
+  bindRects()
+  await f.visible('root', true)
+  await f.click(settingsTrigger(f))
+  mode = 'single'
+  bindRects()
+  await choose(f, 'layout', '1-col')
+  assert.ok(animateCalls.some(c => c.target === 'wrap' && c.keyframes[0].height === '80px' && c.keyframes[1].height === '160px'))
+  assert.ok(animateCalls.some(c => c.target === 'chip-1' && c.keyframes[0].transform.includes('translate3d')))
+
+  animateCalls.length = 0
+  view.matchMedia = query => ({ matches: query.includes(': reduce') })
+  mode = 'two'
+  bindRects()
+  await choose(f, 'layout', '2-col')
+  assert.equal(animateCalls.length, 0)
+})
+
+test('collapse uses a short reveal transition when motion is allowed and snaps under reduced motion', async t => {
+  const f = await fixture(t, { actions: true })
+  const view = f.document.defaultView
+  view.matchMedia = query => ({ matches: query.includes('no-preference') })
+  const inlineToggle = f.document.querySelector('#actions-root [data-prediction-action-toggle]')
+  assert.equal(f.document.querySelector('[data-prediction-reveal]')?.getAttribute('data-open'), 'true')
+  await f.click(inlineToggle)
+  const closing = f.document.querySelector('[data-prediction-reveal]')
+  assert.equal(closing?.getAttribute('data-open'), 'false')
+  assert.equal(closing?.getAttribute('aria-hidden'), 'true')
+  await f.act(() => new Promise(resolve => setTimeout(resolve, 220)))
+  assert.equal(Boolean(f.document.querySelector('[data-prediction-reveal]')), false)
+
+  view.matchMedia = query => ({ matches: query.includes(': reduce') })
+  await f.click(inlineToggle)
+  assert.equal(f.document.querySelector('[data-prediction-reveal]')?.getAttribute('data-open'), 'true')
+  await f.click(inlineToggle)
+  assert.equal(Boolean(f.document.querySelector('[data-prediction-reveal]')), false)
+})
+
+test('older Desktop retains the bottom slot', async t => {
+  const f = await fixture(t)
+  assert.equal(f.contributions[0].area, 'composer.bottom')
+})
+
+test('Alt+number respects the current count independently of visible badges', async t => {
+  const f = await fixture(t, { storage: new Map([[SETTINGS_KEY, { count: 2, showShortcutBadges: false }]]) })
+  assert.equal((await f.keydown(f.document.body, '3', { altKey: true, code: 'Digit3' })).defaultPrevented, false)
+  assert.equal((await f.keydown(f.document.body, '2', { altKey: true, code: 'Digit2' })).defaultPrevented, true)
+  assert.deepEqual(f.insertions, [['session-1', TEXTS[1]]])
+  assert.equal(f.document.querySelectorAll('[data-prediction-badge]').length, 0)
 })

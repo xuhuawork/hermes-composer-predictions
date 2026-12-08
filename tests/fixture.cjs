@@ -22,7 +22,10 @@ function atom(value) {
 }
 const fixtureGroups = new WeakMap()
 async function fixture(t, options = {}) {
-  const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost' })
+  const rootMarkup = '<div id="root"></div>'
+  const dom = new JSDOM(options.underside || options.actions
+    ? `<div data-slot="composer-dock"><div data-slot="composer-rich-input" contenteditable="true" tabindex="0"></div><button id="composer-control">Control</button><div id="actions-root"></div>${rootMarkup}</div>`
+    : rootMarkup, { url: 'http://localhost' })
   // jsdom has no layout engine. Supply layout only for our own mounted slot roots.
   const layouts = new Map(), resizeObservers = new Set()
   dom.window.ResizeObserver = class {
@@ -67,6 +70,7 @@ async function fixture(t, options = {}) {
     send: (...args) => sends.push(args)
   }
   if (options.getDraft) composer.getDraft = options.getDraft
+  if (options.focusComposer) composer.focus = options.focusComposer
   if (options.noSetDraft) delete composer.setDraft
   if (options.noPreview) { delete composer.setPredictions; delete composer.clearPredictions }
   const host = {
@@ -83,13 +87,15 @@ async function fixture(t, options = {}) {
   }
   const atoms = [], chipStyles = []
   const sdk = {
-    atom: value => { const result = atom(value); atoms.push(result); return result }, host, cn: (...values) => values.filter(Boolean).join(' '), COMPOSER_AREAS: { bottom: 'composer.bottom' }, haptic() {},
+    atom: value => { const result = atom(value); atoms.push(result); return result }, host, cn: (...values) => values.filter(Boolean).join(' '), COMPOSER_AREAS: { bottom: 'composer.bottom', ...(options.underside ? { underside: 'composer.underside' } : {}), ...(options.actions ? { actions: 'composer.actions' } : {}) }, haptic() {},
     useValue: value => React.useSyncExternalStore(value.subscribe, value.get),
     Tip: props => {
       if (props.children?.props['data-prediction-chip'] !== undefined) chipStyles.push(props.children.props.style)
       return React.createElement('span', { 'data-testid': 'tooltip-wrapper' }, props.children, React.createElement('span', { hidden: true, 'data-testid': 'tooltip-content' }, props.label))
     }
   }
+  if (options.uiLocale) sdk.useI18n = () => ({ locale: options.uiLocale })
+  if (options.settingsHref) sdk.pluginSettingsHref = options.settingsHref
   const source = fs.readFileSync(path.join(__dirname, '..', 'plugin.js'), 'utf8')
   const compiled = transformSync(source, { format: 'cjs', target: 'node22' }).code
   const module = { exports: {} }
@@ -103,8 +109,13 @@ async function fixture(t, options = {}) {
       throw new Error(`Non-SDK import: ${name}`)
     }
   }, { filename: 'plugin.js' })
-  const contributions = []
-  module.exports.default.register({ storage: { get: (key, fallback) => storage.has(key) ? storage.get(key) : fallback, set: (key, value) => storage.set(key, value) }, register: value => contributions.push(value) })
+  const contributions = [], settingsPages = []
+  const ctx = {
+    storage: { get: (key, fallback) => storage.has(key) ? storage.get(key) : fallback, set: (key, value) => storage.set(key, value) },
+    register: value => contributions.push(value)
+  }
+  if (options.nativeSettings) ctx.registerSettingsPage = page => settingsPages.push(page)
+  module.exports.default.register(ctx)
   const root = createRoot(dom.window.document.getElementById('root'))
   let mounted = true
   const act = async fn => { await React.act(async () => { await fn?.(); await Promise.resolve(); await Promise.resolve() }) }
@@ -116,7 +127,16 @@ async function fixture(t, options = {}) {
     dom.window.close()
   })
   let mountKey = 0
-  const mount = () => act(() => root.render(React.createElement(React.Fragment, { key: ++mountKey }, ...contributions.map(c => c.render?.()))))
+  const actionsNode = dom.window.document.getElementById('actions-root')
+  const actionsRoot = actionsNode ? createRoot(actionsNode) : null
+  if (actionsRoot) fixtureGroups.get(t).push(async () => { await act(() => actionsRoot.unmount()) })
+  const mount = () => act(() => {
+    const key = ++mountKey
+    const bottom = contributions.filter(c => c.area !== 'composer.actions')
+    const inline = contributions.filter(c => c.area === 'composer.actions')
+    root.render(React.createElement(React.Fragment, { key }, ...bottom.map(c => c.render?.())))
+    if (actionsRoot) actionsRoot.render(React.createElement(React.Fragment, { key }, ...inline.map(c => c.render?.())))
+  })
   await mount()
   const mountAnother = async (id, visible = true) => {
     const el = dom.window.document.createElement('div'); el.id = id; dom.window.document.body.append(el)
@@ -126,10 +146,23 @@ async function fixture(t, options = {}) {
     await act(() => extra.render(React.createElement(React.Fragment, null, ...contributions.map(c => c.render?.()))))
   }
   const visible = (id, value) => act(() => { layouts.set(id, value); for (const observer of resizeObservers) observer.update() })
+  const mountSettings = async () => {
+    const element = dom.window.document.createElement('div')
+    dom.window.document.body.append(element)
+    const settingsRoot = createRoot(element)
+    fixtureGroups.get(t).push(async () => { await act(() => settingsRoot.unmount()); element.remove() })
+    await act(() => settingsRoot.render(settingsPages[0].render()))
+    return element
+  }
+  const keydown = async (node, key, options = {}) => {
+    const event = new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options })
+    await act(() => node.dispatchEvent(event))
+    return event
+  }
   return {
     guidance: atoms[0], chipStyles, mountAnother, visible,
     host, active, profile, connectionId, gateway, storage, calls, previews, notifications, drafts, sends, insertions, events,
-    exports: module.exports, contributions, act, unmount, remount: mount, document: dom.window.document,
+    exports: module.exports, contributions, settingsPages, mountSettings, keydown, act, unmount, remount: mount, document: dom.window.document,
     text: () => dom.window.document.body.textContent,
     button: text => [...dom.window.document.querySelectorAll('button')].find(button => button.textContent === text),
     click: async button => { if (!button) throw new Error('Expected button is absent'); await act(() => button.click()) },

@@ -4,16 +4,25 @@
 
 [![GitHub Stars](https://img.shields.io/github/stars/xuhuawork/hermes-composer-predictions?style=social)](https://github.com/xuhuawork/hermes-composer-predictions) [![Hermes 官方插件目录](https://img.shields.io/badge/Hermes%20Marketplace-官方插件目录-16a34a)](https://hermes-agent.nousresearch.com/marketplace/composer-predictions) [![Awesome Hermes 英文清单已收录](https://img.shields.io/badge/Awesome%20Hermes%20EN-Listed-5476b2)](https://github.com/0xNyk/awesome-hermes-agent/blob/bff61e27034dd01c4c6153799b09d693541a5f0a/README.md#L356) [![Awesome Hermes 中文清单](https://img.shields.io/badge/Awesome%20Hermes-中文社区收录-f59e0b)](https://github.com/jefferyjob/awesome-hermes-agent-zh/blob/c56bf3353c46c71b4651df701dc64fab98684f1d/README.md#L357) [![DeepSeek 姐妹插件](https://img.shields.io/badge/DeepSeek%20Harness-原生姐妹插件-4d6bfe)](https://github.com/xuhuawork/dsh-composer-predictions) [![OpenClaw 姐妹插件](https://img.shields.io/badge/OpenClaw-原生姐妹插件-e14b3c)](https://github.com/xuhuawork/openclaw-composer-predictions) [![反馈与建议](https://img.shields.io/badge/反馈与建议-GitHub%20Issues-2563eb)](https://github.com/xuhuawork/hermes-composer-predictions/issues)
 
-![Hermes Composer Predictions 实机功能动态演示（流光加载 → 预览全文 → 点击填草稿 → 5 秒防误覆盖 → 换一组）](./docs/demo/composer-predictions.gif)
+![Hermes Composer Predictions v0.4.0 实机功能动态演示（未出预测 0 占位 → 平滑展开 → 二维方向键滑动高亮 → 点击/回车仅填草稿）](./docs/demo/composer-predictions.gif)
 
 ```sh
 # 通过 Hermes 官方插件目录一键安装（或在桌面端「技能与工具 → 插件」搜索 composer-predictions）
 hermes plugins install composer-predictions
 ```
 
-> **直出两行完整提示词卡片 · 仅填可编辑草稿（绝不自动发送）· 5 秒防误覆盖锁 · 0B 主会话缓存污染 · 零外部依赖 · 104/104 测试通过**
+> **新版 Portal 输入框原生适配 · 未出预测 0 占位 · 方向键/悬停柔光滑动高亮 · 内嵌设置与 FLIP 丝滑切列 · 仅填可编辑草稿（绝不自动发送）· 0B 缓存污染 · 130/130 测试通过**
 
-![Hermes Composer Predictions 输入框下方建议栏](./docs/screenshots/composer-predictions.png)
+## 实机视觉与交互动图
+
+![内嵌设置弹窗、单列/双列 FLIP 平滑切列与 3→4 保留原卡不撤回演示](./docs/demo/layout-flip-and-settings.gif)
+
+<p align="center">
+  <img src="./docs/screenshots/composer-predictions.png" alt="Hermes Composer Predictions v0.4.0 — 深色 Portal 输入框（2x2 对称卡片 + 柔光高亮框）" width="49%" />
+  <img src="./docs/screenshots/composer-predictions-light.png" alt="Hermes Composer Predictions v0.4.0 — 浅色 Portal 输入框（#0000f2 高亮框）" width="49%" />
+</p>
+
+![Hermes Composer Predictions v0.4.0 — 内嵌精准设置弹窗](./docs/screenshots/composer-predictions-settings.png)
 
 <p align="center">
   <img src="./docs/posters/poster-zh-cn.png" alt="Hermes Composer Predictions — 从预测卡片到可编辑草稿（中文版）" width="49%" />
@@ -24,25 +33,26 @@ hermes plugins install composer-predictions
 
 | 平台 | 仓库 | 当前版本 | 收录与适配状态 |
 | :--- | :--- | :--- | :--- |
-| **Hermes Desktop**（本仓） | [`xuhuawork/hermes-composer-predictions`](https://github.com/xuhuawork/hermes-composer-predictions) | `v0.3.1` | Hermes 官方插件目录 · Awesome Hermes（EN & ZH） |
+| **Hermes Desktop**（本仓） | [`xuhuawork/hermes-composer-predictions`](https://github.com/xuhuawork/hermes-composer-predictions) | `v0.4.0` | Hermes 官方插件目录 · Awesome Hermes（EN & ZH） |
 | **DeepSeek Harness (DSH)** | [`xuhuawork/dsh-composer-predictions`](https://github.com/xuhuawork/dsh-composer-predictions) | `v0.2.3` | Awesome DSH Plugin · DSH Hub 已验证 · dsh.so 低风险 |
 | **OpenClaw（`2026.12.1`）** | [`xuhuawork/openclaw-composer-predictions`](https://github.com/xuhuawork/openclaw-composer-predictions) | `v0.1.4` | 原生 Control UI 替换插件 · 本地已验收通过 |
 
-## v0.3.1 更新亮点
+## v0.4.0 更新亮点
 
-- **所见即所得，直出两行完整提示词卡片：** 取消容易看不全的短标签，卡片直接以响应式两列网格（窄屏自动单列）展示完整、可直接发送的 1–2 行提示词（中文约 15–42 字 / 英文 8–22 词），一眼看清全文再点选，不用再悬停猜词；仅在超出两行或键盘聚焦时自动浮出全文气泡。
-- **三端体验对齐：** 与 DeepSeek Harness（`v0.2.3`）、OpenClaw（`v0.1.4`）统一卡片密度与提示词输出协议，并修复 `jsxs` 渲染兼容性。
+- **新版 Portal 输入框原生适配（未出预测 0 占位）：** `I✦` 开关内嵌至 `composer.actions`（发送键旁），预测卡片留在框内 `composer.bottom` 整宽对称排布（去掉卡片上方重复横线）。未出预测、生成中或关闭时底部完全收起，输入框保持原版高度不占空间；就绪后以轻盈 `180ms` 动效展开。
+- **二维方向键直选 + 键盘/悬停联动柔光高亮框：** 空输入框或窗口空闲态直接按 `→` / `←`（同时保留双 `Tab`）即可切入候选，`2×2` 及多行布局支持 `↑` / `↓` 按列切行（单行布局和输入框内绝不拦截上下键），`Enter` 只填草稿不发送、`Esc` 回到打字区。`135ms` 柔光呼吸高亮框同时跟随键盘与鼠标悬停平滑滑动，深浅色主题自动匹配 Portal 品牌强调色（深色 `#8585ff` / 浅色 `#0000f2`）。
+- **内嵌精准设置 + 丝滑 FLIP 布局过渡 & 3→4 防撤回：** 支持在悬浮设置窗（或原生设置页）实时调节**数量（`2/3/4`）、布局（`自动/单列/双列`）、行数（`1/2/全文`）、触发方式（`自动/手动`）、已有草稿策略（`确认/替换/追加`）、语言（`自动/中文/英文`）与快捷键角标**。单列/双列切换走 `180ms` 纯 GPU FLIP 过渡告别卡顿；从 3 调到 4 或切语言时保留旧卡片进入 `hold` 态，绝不撤回面板或关闭设置弹窗。
+- **完整无障碍动效降级：** 系统开启「减少动态效果」（`prefers-reduced-motion: reduce`）后，自动关闭呼吸、入场、滑动、展开收起与 FLIP 动画，仅保留清晰的 `1px` 静息高亮框。
 
-## 此前核心能力（`v0.3.0` / `v0.2.0`）
+## 此前核心能力（`v0.3.1` / `v0.3.0` / `v0.2.0`）
 
+- **所见即所得，直出两行完整提示词卡片：** 响应式两列网格（窄屏自动单列）直接展示 1–2 行完整可执行提示词，仅在溢出或键盘聚焦时自动浮出全文气泡。
 - **纯键盘快捷键（`Option/Alt + 1~4` & `Option/Alt + R`）：** 双手不离键盘即可填入对应预测草稿（完整受 5 秒防误覆盖锁保护、绝不自动发送），按 `Option/Alt + R` 一键换一组。
-- **60fps 丝滑微动效 & 换组零闪烁：** `220ms` 逐枚错落入场、悬停微上浮、刷新期柔和呼吸过渡与 `60ms` / `80ms` 平滑交接（遵循系统「减少动态效果」）。
-- **界面克制，语言自动跟随：** 左侧精简为 `I✦` 图标开关；建议语言自动跟随最近一条用户自然语言消息，不被英文回复、代码块或恢复摘要覆盖。
 - **回到原会话免重复等，绝不串稿：** 重开未变动的同一轮会话直接复用已校验建议，省去重复调用；切换分屏、编辑历史或重连后，迟到结果绝不写入错误草稿。
 
 ## 快速安装
 
-目录安装的是上游当前收录的版本。如需指定安装最新 **`v0.3.1`**，请在 [GitHub Releases](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1) 下载 ZIP，解压后进入目录运行 `node scripts/install.mjs`（如需备份并替换已有副本，追加 `--force`）。
+目录安装的是上游当前收录的版本。如需指定安装最新 **`v0.4.0`**，请在 [GitHub Releases](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.4.0) 下载 ZIP，解压后进入目录运行 `node scripts/install.mjs`（如需备份并替换已有副本，追加 `--force`）。
 
 - **Hermes Desktop 图形界面（推荐）：** 打开左上角 **「技能与工具（Skills & Tools）→ 插件（Plugins）」**，搜索 **`composer-predictions`**（或 `Hermes Composer Predictions`），点击 **安装**。
 - **Hermes 命令行一键安装：**
@@ -66,7 +76,7 @@ hermes plugins install composer-predictions
 | **数据与网络边界** | 仅通过宿主网关 `session.history` 读取当前会话**最近 ≤ 6 条非空可见 `user`/`assistant` 消息**（上限 `12,000` 字符），经用户已配置的模型路由发起**单次无状态 `llm.oneshot` 请求**（`task: 'composer_predictions'`）。**零第三方外部请求、零遥测。** |
 | **本地文件与凭据** | **零**运行时 shell 命令、零后台进程、不读取 `.env` / `auth.json` / 系统钥匙串、无自动更新代码。 |
 | **运行时外部依赖** | **零**第三方运行时 npm 包——仅导入宿主内置 `@hermes/plugin-sdk`、`react`、`react/jsx-runtime`。 |
-| **测试与官方准入** | **104/104** 项单测与沙盒安装测试通过；**13/13** 项官方 `hermes plugins validate` 准入检查通过（`security scan — safe`）。 |
+| **测试与官方准入** | **130/130** 项单测与沙盒安装测试通过；**13/13** 项官方 `hermes plugins validate` 准入检查通过（`security scan — safe`）。 |
 
 ## 模型、隐私、费用与第 13 条披露
 
