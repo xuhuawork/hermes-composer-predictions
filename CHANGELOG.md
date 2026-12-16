@@ -1,8 +1,14 @@
 # Changelog
 
-## 0.4.0 — 2026-12-09
+## 0.4.0 — 2026-12-09 (updated 2026-12-17)
 
-**Built for Hermes 1.0 (Portal Composer): 2D Keyboard + Hover Glider, Inline Settings & Smooth FLIP Motion — 专为 Hermes 1.0 新版前端打造：二维方向键与悬停联动高亮框、内嵌设置与 FLIP 丝滑切列。**
+**Built for Hermes 1.0 (Portal Composer): Scoped 2D Glider, Tactile Sheen & Staggered Reveal, Inline Settings & Smooth FLIP Motion — 专为 Hermes 1.0 新版前端打造：纯 Slot 域内二维滑块、点击弹压扫光与错峰上浮展开、内嵌设置与 FLIP 丝滑切列。**
+
+- **SDK-only isolation (review compliance):** Removed all internal Desktop composer DOM queries (`composer-rich-input`, `composer-dock`, `composer-surface`, etc.) and `window`-level `keydown` listeners. Draft checks use `host.composer.getDraft(sessionId)`, focus returns strictly via `host.composer.focus`, and keyboard navigation (`Tab` into cards → `←/→/↑/↓/Home/End/Enter/Esc`) stays 100% scoped inside the plugin's own card grid.
+- **Refined micro-motion polish:** Added staggered blur-to-crisp upward card reveal (`48ms` stagger), subtle hover lift (`-0.5px`) with accent border glow, spring-like 2D glider overshoot (`165ms cubic-bezier(.22, 1.08, .36, 1)`) with `1px` glass highlight edge, and tactile press-bounce + diagonal glass sheen sweep on click/fill (`data-prediction-filled`). Full `prefers-reduced-motion: reduce` fallback preserved.
+
+- **纯公开 SDK 隔离（官方评审合规）：** 移除全部桌面端内部 DOM 查找与 `window` 级全局按键监听；草稿检测统一使用 `host.composer.getDraft(sessionId)`，焦点返回严格通过 `host.composer.focus`，键盘操作（`Tab` 进入卡片 → 方向键/`Home`/`End`/`Enter`/`Esc`）100% 限制在插件自身卡片网格内。
+- **精致微动效打磨：** 升级卡片生成后的错峰上浮清晰展开（`48ms` 错峰 + 柔焦到清晰）、悬停微浮提亮、带微弹性过冲与 `1px` 玻璃高光边的 2D 滑块（`165ms`），以及点击填入时的轻快弹压回弹 + 斜向玻璃扫光确认动效；完整保留「减少动态效果」无障碍降级。
 
 > **Version note / 版本说明：** `v0.4.0` is designed for **Hermes 1.0** (redesigned Portal Desktop frontend). Users on earlier **pre-1.0** Hermes Desktop releases should continue using **`v0.3.1`**. / `v0.4.0` 面向 **Hermes 1.0** 新版桌面端适配；1.0 之前的旧版桌面端用户请继续使用 **`v0.3.1`**。
 

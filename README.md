@@ -53,7 +53,7 @@ hermes plugins install composer-predictions
 ### What's new in v0.4.0
 
 - **Hermes Desktop Portal Composer native integration (zero-idle footprint):** Moves the `I✦` switch inline into `composer.actions` beside the send button while rendering full-width symmetric prediction cards inside `composer.bottom`. When idle, loading, or disabled, the tray collapses completely to zero extra vertical height—keeping the composer identical to stock height until predictions arrive, then expanding with a crisp `180ms` reveal transition.
-- **2D keyboard navigation & shared keyboard/hover glider:** Press `→` / `←` directly from an empty composer (or double-`Tab`) to enter predictions, use `↑` / `↓` to jump rows in 2×2 / multi-row grids (single-row layouts and the text editor never intercept `↑` / `↓`), press `Enter` to fill the editable draft, or `Esc` to return to typing. A unified `135ms` breathing highlight glider follows both keyboard focus and mouse hover seamlessly, using Portal's dual-mode brand accent (`#8585ff` dark / `#0000f2` light).
+- **Scoped 2D keyboard navigation & tactile micro-motion:** `Tab` into the card grid, then use `←` / `→` / `↑` / `↓` / `Home` / `End` to move (single-row layouts and the text editor never intercept arrow keys), `Enter` or click to fill the editable draft with a crisp press-bounce + diagonal glass sheen sweep, or `Esc` to return focus to typing via `host.composer.focus`. Cards reveal with a staggered upward blur-to-crisp entrance (`48ms`), lift subtly on hover, and share a spring-like `165ms` breathing glass glider (`#8585ff` dark / `#0000f2` light).
 - **Inline precision settings + smooth FLIP transitions:** Tune **Count (`2/3/4`)**, **Layout (`Auto/1-col/2-col`)**, **Lines (`1/2/Full`)**, **Trigger (`Auto/Manual`)**, **Draft Policy (`Confirm/Replace/Append`)**, **Language (`Auto/EN/ZH`)**, and **Shortcut Badges** live inside a floating popover (or the native Desktop Settings page). Switching `1-col ↔ 2-col` animates smoothly via `180ms` GPU FLIP (`translate3d` + clipped height); raising count (`3 → 4`) or switching language retains existing cards in a calm `hold` state without retracting the tray or closing settings.
 - **Strict accessibility (`prefers-reduced-motion: reduce`):** Automatically disables all breathing, reveal, glider glide, and FLIP animations while preserving crisp `1px` static focus indicators.
 
@@ -106,7 +106,7 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 ### Interaction, Compatibility & Rule 13 Disclosure
 
 - **Language and layout:** Controls follow the host/user language (Chinese or English), with an optional inline override (`Auto / EN / ZH`) inside the settings popover. Up to four full-prompt cards render in a configurable symmetric grid (`Auto / 1-col / 2-col`, `1 / 2 / Full` lines, with full-text hover/focus fallback; the inserted draft is never clipped).
-- **Controls:** On **Hermes 1.0** (Portal Composer), the `I✦` icon sits inline in `composer.actions` beside the send button while the tray collapses to zero height when idle; older hosts render the toggle inside the bottom strip. Use `→` / `←` / `↑` / `↓` (or double-`Tab`), `Enter` to insert draft only, `Esc` to return to typing, and **New suggestions** (`Option/Alt + R`) to refresh. Animations respect `prefers-reduced-motion`. Hidden chat tabs do not generate for the visible composer; ambiguous split panes do not guess a destination.
+- **Controls:** On **Hermes 1.0** (Portal Composer), the `I✦` icon sits inline in `composer.actions` beside the send button while the tray collapses to zero height when idle; older hosts render the toggle inside the bottom strip. `Tab` into cards and use `→` / `←` / `↑` / `↓`, `Enter` or click to insert draft only (with press-bounce + glass sheen feedback), `Esc` to return to typing, and **New suggestions** to refresh. Animations respect `prefers-reduced-motion`. Hidden chat tabs do not generate for the visible composer; ambiguous split panes do not guess a destination.
 - **Compatibility & version guidance:**
   1. **Hermes 1.0 (Recommended — `v0.4.0`):** Tailored for the redesigned Portal Composer (`composer.actions` + `composer.bottom`, zero-idle footprint, inline settings, 2D arrow/hover glider, FLIP layout).
   2. **Pre-1.0 Hermes Desktop (Use `v0.3.1`):** If you have not upgraded to Hermes 1.0 yet, install [`v0.3.1`](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1) for the classic pre-1.0 layout.
@@ -129,7 +129,7 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 ### 此前核心能力（`v0.3.1` / `v0.3.0` / `v0.2.0`）
 
 - **所见即所得，直出两行完整提示词卡片：** 响应式两列网格（窄屏自动单列）直接展示 1–2 行完整可执行提示词，仅在溢出或键盘聚焦时自动浮出全文气泡。
-- **纯键盘快捷键（`Option/Alt + 1~4` & `Option/Alt + R`）：** 双手不离键盘即可填入对应预测草稿（受 5 秒防误覆盖锁保护、绝不自动发送），按 `Option/Alt + R` 一键换一组。
+- **纯卡片网格内键盘导航与精致微动效：** `Tab` 聚焦卡片后，用方向键（`←`/`→`/`↑`/`↓`）/`Home`/`End` 选卡，`Enter` 或点击仅填入可编辑草稿并触发**轻快弹压 + 细腻玻璃扫光**确认动效，`Esc` 通过官方接口退回输入框。卡片出现时带 `48ms` **错峰上浮柔焦展开**，悬停微浮提亮，2D 滑块以 `165ms` 微弹性曲线与 `1px` 玻璃高光边同步跟随键盘与鼠标。
 - **旧会话秒复用，绝不串稿：** 重开未变动的同一轮会话直接复用已校验建议；切换分屏、编辑历史或重连后，迟到结果绝不写入错误草稿。
 
 ### 快速安装
