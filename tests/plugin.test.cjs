@@ -949,7 +949,8 @@ test('settings defaults render without writing to storage and the legacy switch 
     ['4', 'Auto', '2', 'Auto', 'Confirm', 'Auto'])
   assert.equal(settingsPanel(active).querySelector('[role="switch"]').checked, true)
   assert.deepEqual([...active.storage], [])
-  assert.equal(active.document.querySelectorAll('[data-prediction-badge]').length, 4)
+  assert.equal(active.document.querySelectorAll('[data-prediction-badge]').length, 0)
+  assert.ok(active.document.querySelector('[data-prediction-nav-hint]'))
 
   const storage = new Map([['enabled', false]])
   const f = await fixture(t, { storage })
@@ -1018,7 +1019,7 @@ test('layout, line clamp, count and shortcut hints update live, and raising coun
   assert.equal(cards(f).length, 3)
 })
 
-test('stored manual mode skips automatic inference and supports both Refresh and Alt+R', async t => {
+test('stored manual mode skips automatic inference and supports Refresh without hijacking window Alt+R', async t => {
   const f = await fixture(t, { storage: new Map([[SETTINGS_KEY, { trigger: 'manual' }]]) })
   assert.equal(llms(f).length, 0)
   await f.complete()
@@ -1029,8 +1030,8 @@ test('stored manual mode skips automatic inference and supports both Refresh and
   await f.complete()
   assert.equal(llms(f).length, 1)
   assert.equal(cards(f).length, 0)
-  assert.equal((await f.keydown(f.document.body, 'r', { altKey: true, code: 'KeyR' })).defaultPrevented, true)
-  assert.equal(llms(f).length, 2)
+  assert.equal((await f.keydown(f.document.body, 'r', { altKey: true, code: 'KeyR' })).defaultPrevented, false)
+  assert.equal(llms(f).length, 1)
 })
 
 test('switching to manual during history validation suppresses pending automatic inference', async t => {
@@ -1179,16 +1180,15 @@ test('card keyboard navigation wraps, jumps to endpoints and gives Escape to set
   assert.equal(f.document.activeElement, list.at(-1))
   await f.keydown(list.at(-1), 'Home')
   assert.equal(f.document.activeElement, list[0])
-  assert.equal((await f.keydown(list[0], 'Enter')).defaultPrevented, false)
+  assert.equal((await f.keydown(list[0], 'Enter')).defaultPrevented, true)
   assert.equal((await f.keydown(list[0], ' ')).defaultPrevented, false)
   await f.click(f.document.activeElement)
   assert.deepEqual(f.insertions, [['session-1', TEXTS[0]]])
 
   await f.click(settingsTrigger(f))
-  list[0].focus()
-  await f.keydown(list[0], 'Escape')
+  await f.keydown(settingsPanel(f), 'Escape')
   assert.equal(settingsPanel(f), null)
-  assert.equal(f.document.activeElement, settingsTrigger(f))
+  assert.equal(f.document.activeElement === settingsTrigger(f), true)
   assert.deepEqual(focusCalls, [])
   list[0].focus()
   assert.equal((await f.keydown(list[0], 'Escape')).defaultPrevented, true)
@@ -1196,16 +1196,17 @@ test('card keyboard navigation wraps, jumps to endpoints and gives Escape to set
   assert.deepEqual(f.sends, [])
 })
 
-test('new Desktop uses the in-composer slot and double Tab enters the candidates without sending', async t => {
+test('new Desktop uses the in-composer slot and never hijacks editor Tab', async t => {
   const f = await fixture(t, { underside: true })
   const editor = f.document.querySelector('[data-slot="composer-rich-input"]')
   const control = f.document.getElementById('composer-control')
   assert.equal(f.contributions[0].area, 'composer.bottom')
   editor.focus()
   assert.equal((await f.keydown(editor, 'Tab')).defaultPrevented, false)
-  control.focus() // jsdom does not perform the browser's default Tab navigation.
-  assert.equal((await f.keydown(control, 'Tab')).defaultPrevented, true)
+  control.focus()
+  assert.equal((await f.keydown(control, 'Tab')).defaultPrevented, false)
   const list = cards(f)
+  list[0].focus()
   assert.equal(f.document.activeElement, list[0])
   await f.keydown(list[0], 'ArrowRight')
   assert.equal(f.document.activeElement, list[1])
@@ -1249,13 +1250,11 @@ test('with composer.actions, the bottom tray stays collapsed before predictions 
   const inlineToggle = f.document.querySelector('#actions-root [data-prediction-action-toggle]')
   assert.equal(surface.style.gridColumn, '1 / -1')
   assert.ok(inlineToggle)
-  assert.equal(inlineToggle.getAttribute('data-loading'), 'on')
   assert.equal(f.document.querySelector('[data-composer-predictions]'), null)
   await f.act(() => pending.resolve(output()))
   const tray = f.document.querySelector('[data-composer-predictions]')
   assert.ok(tray)
   assert.equal(tray.hasAttribute('data-inline-toggle'), true)
-  assert.equal(inlineToggle.getAttribute('data-loading'), 'off')
   assert.equal(f.document.querySelectorAll('#root [role="switch"]').length, 0)
   assert.equal(cards(f).length, TEXTS.length)
   await f.click(inlineToggle)
@@ -1273,25 +1272,20 @@ test('with composer.actions, failure and manual mode still surface the compact b
   assert.ok(manual.document.querySelector('[data-prediction-refresh]'))
 })
 
-test('ArrowRight and ArrowLeft from an empty editor or idle window enter and cycle candidates directly', async t => {
-  const f = await fixture(t, { actions: true })
+test('ArrowRight and ArrowLeft stay scoped to the card grid and never intercept editor or window keys', async t => {
+  const focusCalls = []
+  const f = await fixture(t, { actions: true, focusComposer: id => focusCalls.push(id) })
   const editor = f.document.querySelector('[data-slot="composer-rich-input"]')
   const list = cards(f)
   editor.focus()
-  assert.equal((await f.keydown(editor, 'ArrowRight')).defaultPrevented, true)
-  assert.equal(f.document.activeElement, list[0])
-  await f.keydown(list[0], 'ArrowRight')
+  assert.equal((await f.keydown(editor, 'ArrowRight')).defaultPrevented, false)
+  assert.equal((await f.keydown(editor, 'ArrowLeft')).defaultPrevented, false)
+  assert.equal((await f.keydown(f.document.body, 'ArrowRight')).defaultPrevented, false)
+  list[0].focus()
+  assert.equal((await f.keydown(list[0], 'ArrowRight')).defaultPrevented, true)
   assert.equal(f.document.activeElement, list[1])
   await f.keydown(list[1], 'Escape')
-  assert.equal(f.document.activeElement, editor)
-  assert.equal((await f.keydown(editor, 'ArrowLeft')).defaultPrevented, true)
-  assert.equal(f.document.activeElement, list.at(-1))
-  editor.textContent = 'draft text'
-  editor.focus()
-  assert.equal((await f.keydown(editor, 'ArrowRight')).defaultPrevented, false)
-  editor.textContent = '\u200B'
-  assert.equal((await f.keydown(f.document.body, 'ArrowRight')).defaultPrevented, true)
-  assert.equal(f.document.activeElement, list[0])
+  assert.deepEqual(focusCalls, ['session-1'])
   assert.deepEqual(f.sends, [])
 })
 
@@ -1300,7 +1294,7 @@ test('2x2 and multi-row layouts switch rows with ArrowUp/ArrowDown, while single
   const editor = f.document.querySelector('[data-slot="composer-rich-input"]')
   const list = cards(f)
   assert.equal(list.length, 4)
-  assert.equal(f.document.querySelector('[data-prediction-nav-hint]')?.textContent, 'Arrow keys to select')
+  assert.equal(f.document.querySelector('[data-prediction-nav-hint]')?.textContent, 'Tab to cards · arrows to move')
 
   // Editor must never intercept ArrowUp/ArrowDown (empty or with text).
   editor.focus()
@@ -1332,7 +1326,7 @@ test('2x2 and multi-row layouts switch rows with ArrowUp/ArrowDown, while single
     history: historyFor('zh-CN'),
     storage: new Map([[SETTINGS_KEY, { count: 2, layout: 'auto' }]])
   })
-  assert.equal(singleRow.document.querySelector('[data-prediction-nav-hint]')?.textContent, '直接按方向键选择')
+  assert.equal(singleRow.document.querySelector('[data-prediction-nav-hint]')?.textContent, 'Tab 聚焦卡片 · 方向键选卡')
   const pair = cards(singleRow)
   assert.equal(pair.length, 2)
   for (const [i, btn] of pair.entries()) {
@@ -1389,6 +1383,7 @@ test('focus glider appears in place on first card, glides left-to-right across c
   assert.equal(glider().style.transform, 'translate3d(312px, 42px, 0)')
 
   await f.keydown(list[3], 'Escape')
+  await f.act(() => list[3].blur())
   assert.equal(glider().getAttribute('data-active'), 'false')
 
   // Mouse hover glides across cards and yields back to keyboard focus or fades out on leave.
@@ -1419,6 +1414,7 @@ test('focus glider appears in place on first card, glides left-to-right across c
 
   // Leaving both focus and hover hides the glider cleanly.
   await f.keydown(list[2], 'Escape')
+  await f.act(() => list[2].blur())
   assert.equal(glider().getAttribute('data-active'), 'false')
 })
 
@@ -1520,10 +1516,10 @@ test('older Desktop retains the bottom slot', async t => {
   assert.equal(f.contributions[0].area, 'composer.bottom')
 })
 
-test('Alt+number respects the current count independently of visible badges', async t => {
+test('Alt+number is not intercepted globally on window', async t => {
   const f = await fixture(t, { storage: new Map([[SETTINGS_KEY, { count: 2, showShortcutBadges: false }]]) })
   assert.equal((await f.keydown(f.document.body, '3', { altKey: true, code: 'Digit3' })).defaultPrevented, false)
-  assert.equal((await f.keydown(f.document.body, '2', { altKey: true, code: 'Digit2' })).defaultPrevented, true)
-  assert.deepEqual(f.insertions, [['session-1', TEXTS[1]]])
+  assert.equal((await f.keydown(f.document.body, '2', { altKey: true, code: 'Digit2' })).defaultPrevented, false)
+  assert.deepEqual(f.insertions, [])
   assert.equal(f.document.querySelectorAll('[data-prediction-badge]').length, 0)
 })

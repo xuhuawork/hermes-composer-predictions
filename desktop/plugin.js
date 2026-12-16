@@ -28,6 +28,7 @@ function sanitizeSettings(value) {
   for (const [key, options] of Object.entries(SETTINGS_OPTIONS)) {
     if (options.includes(value?.[key])) preferences[key] = value[key]
   }
+  // Preserve v0.4.0's saved preference key; it now controls the navigation hint.
   if (typeof value?.showShortcutBadges === 'boolean') preferences.showShortcutBadges = value.showShortcutBadges
   return preferences
 }
@@ -42,7 +43,7 @@ const COPY = {
     manualHint: 'Generate suggestions after a reply.',
     settings: 'Prediction settings',
     fullSettings: 'Plugin settings',
-    shortcutHints: 'Shortcut hints',
+    shortcutHints: 'Keyboard hints',
     settingsRows: {
       count: ['Count', '2', '3', '4'],
       layout: ['Layout', 'Auto', '1-col', '2-col'],
@@ -54,7 +55,7 @@ const COPY = {
     failed: 'Prediction generation failed. Please retry.',
     regenerate: 'Regenerate predictions',
     again: 'New suggestions',
-    navHint: 'Arrow keys to select',
+    navHint: 'Tab to cards · arrows to move',
     insertHint: 'Click to insert. Edit before sending.',
     insertionFailed: 'Could not fill this composer. Please try again.',
     confirmReplace: 'Draft is not empty. Click the same suggestion again within 5 seconds to replace it.',
@@ -69,7 +70,7 @@ const COPY = {
     manualHint: '回复结束后可手动生成建议',
     settings: '预测设置',
     fullSettings: '插件设置',
-    shortcutHints: '快捷键提示',
+    shortcutHints: '键盘操作提示',
     settingsRows: {
       count: ['数量', '2', '3', '4'],
       layout: ['布局', '自动', '单列', '双列'],
@@ -81,7 +82,7 @@ const COPY = {
     failed: '预测生成失败，请重试。',
     regenerate: '重新生成预测',
     again: '换一组',
-    navHint: '直接按方向键选择',
+    navHint: 'Tab 聚焦卡片 · 方向键选卡',
     insertHint: '点击填入输入框，可编辑后再发送',
     insertionFailed: '无法填入当前输入框，请重试。',
     confirmReplace: '草稿已有内容。请在 5 秒内再次点击同一建议以替换当前草稿。',
@@ -341,25 +342,30 @@ function PredictionToggle({ enabled, copy, showLoading, onToggle }) {
   })
 }
 
-function shortcutModifier() {
-  try {
-    return /mac|iphone|ipad/i.test(globalThis.navigator?.platform || globalThis.navigator?.userAgent || '') ? '⌥' : 'Alt+'
-  } catch {
-    return 'Alt+'
-  }
-}
-
 function canFill(draftPolicy) {
   return typeof host.composer?.setDraft === 'function' &&
     (draftPolicy !== 'append' || typeof host.composer.getDraft === 'function')
 }
 
-function SuggestionButton({ suggestion, index, pending, copy, sessionId, currentTurn, confirmation, preferences }) {
+function SuggestionButton({ suggestion, index, pending, copy, sessionId, currentTurn, confirmation, preferences, onReturnFocus }) {
+  const button = useRef(null)
+  const fillTimer = useRef(null)
+  const [filled, setFilled] = useState(false)
   const supported = canFill(preferences.draftPolicy)
-  const shortcut = `${shortcutModifier()}${index + 1}`
+  useEffect(() => () => {
+    if (fillTimer.current) clearTimeout(fillTimer.current)
+  }, [])
   return jsx(Tip, {
     side: 'top',
     style: tipStyle,
+    // The SDK tooltip can claim Escape before it bubbles to the grid.
+    // Handle only Escape on this exact enabled, focused button.
+    onEscapeKeyDown: event => {
+      const card = button.current
+      if (card && !card.disabled && event.target === card && card.ownerDocument.activeElement === card) {
+        onReturnFocus(event)
+      }
+    },
     label: jsxs('span', {
       style: {
         display: 'inline-flex',
@@ -379,15 +385,18 @@ function SuggestionButton({ suggestion, index, pending, copy, sessionId, current
       ]
     }),
     children: jsx('button', {
+      ref: button,
       type: 'button',
       'data-prediction-chip': '',
       'data-prediction-id': suggestion.id,
+      'data-prediction-filled': filled ? 'on' : undefined,
       'aria-description': supported ? suggestion.prompt : copy.unsupported,
-      'aria-keyshortcuts': supported ? `Alt+${index + 1}` : undefined,
       disabled: !supported || pending,
       title: supported ? undefined : copy.unsupported,
       style: {
-        '--prediction-delay': `${index * 45}ms`,
+        '--prediction-delay': `${index * 48}ms`,
+        position: 'relative',
+        overflow: 'hidden',
         display: 'flex',
         alignItems: 'center',
         width: '100%',
@@ -412,15 +421,22 @@ function SuggestionButton({ suggestion, index, pending, copy, sessionId, current
       ),
       onClick: () => {
         haptic('tap')
+        setFilled(false)
+        if (fillTimer.current) clearTimeout(fillTimer.current)
+        const triggerFill = () => {
+          setFilled(true)
+          fillTimer.current = setTimeout(() => setFilled(false), 480)
+        }
+        if (typeof globalThis.requestAnimationFrame === 'function') {
+          globalThis.requestAnimationFrame(triggerFill)
+        } else {
+          triggerFill()
+        }
         void fillComposer(suggestion.prompt, sessionId, currentTurn, copy, confirmation, preferences.draftPolicy)
       },
-      children: jsxs('span', {
+      children: jsx('span', {
         'data-prediction-chip-content': '',
-        children: [
-          jsx('span', { 'data-prediction-chip-text': '', children: suggestion.label }),
-          supported && preferences.showShortcutBadges
-            ? jsx('kbd', { 'data-prediction-badge': shortcut, 'aria-hidden': true }) : null
-        ]
+        children: jsx('span', { 'data-prediction-chip-text': '', children: suggestion.label })
       })
     })
   })
@@ -522,31 +538,31 @@ function PredictionSettings({ settings, fallbackCopy, onOpenChange }) {
     const outside = event => {
       if (!anchor.current?.contains(event.target)) setOpen(false)
     }
-    const escape = event => {
-      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return
-      event.preventDefault()
-      event.stopPropagation()
-      close()
-    }
     const ResizeObserverType = view.ResizeObserver
     const observer = ResizeObserverType ? new ResizeObserverType(position) : null
     const tray = button.closest('[data-composer-predictions]')
     if (observer && tray) observer.observe(tray)
     doc.addEventListener('click', outside, true)
-    view.addEventListener('keydown', escape, true)
     view.addEventListener('resize', position)
     doc.addEventListener('scroll', position, true)
     return () => {
       observer?.disconnect()
       doc.removeEventListener('click', outside, true)
-      view.removeEventListener('keydown', escape, true)
       view.removeEventListener('resize', position)
       doc.removeEventListener('scroll', position, true)
     }
-  }, [open, close])
+  }, [open])
 
   return jsxs('div', {
     ref: anchor, 'data-prediction-settings-anchor': '',
+    onKeyDown: event => {
+      if (!open || event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing ||
+          event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          !event.currentTarget.contains(event.target)) return
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+    },
     children: [
       jsx(Tip, {
         label: copy.settings, side: 'top', style: tipStyle,
@@ -675,12 +691,6 @@ const stripCSS = `
   [data-prediction-chip-content] {
     display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%;
   }
-  [data-prediction-badge] {
-    flex-shrink: 0; border-radius: 4px; padding: 0 3px;
-    background: color-mix(in srgb, var(--ui-text-secondary) 10%, transparent);
-    font: inherit; font-size: 9px; white-space: nowrap; opacity: .75;
-  }
-  [data-prediction-badge]::before { content: attr(data-prediction-badge); }
   [data-composer-predictions] [data-prediction-chip-text] {
     flex: 1 1 auto;
     min-width: 0;
@@ -718,16 +728,9 @@ const stripCSS = `
     }
   }
   [data-composer-predictions][data-inline-toggle] {
-    margin-top: 6px;
-    padding: 7px 2px 0;
-    border-top: 1px solid color-mix(in srgb, var(--ui-text-secondary) 12%, transparent);
-    gap: 5px;
-  }
-  .portal-composer-body [data-composer-predictions][data-inline-toggle] {
-    margin-top: 0;
     margin-bottom: 4px;
     padding: 2px 2px 4px;
-    border-top: none;
+    gap: 5px;
   }
   [data-prediction-grid-wrap] {
     position: relative;
@@ -814,25 +817,54 @@ const stripCSS = `
   }
   [data-prediction-refresh][aria-disabled="true"] { cursor: default; }
   @keyframes hermes-predictions-turn { to { transform: rotate(360deg); } }
-  @keyframes hermes-predictions-resolve { from { opacity: 0; translate: -10px 0; scale: .985; } to { opacity: 1; translate: 0 0; scale: 1; } }
+  @keyframes hermes-predictions-resolve {
+    from { opacity: 0; translate: 0 7px; scale: .975; filter: blur(2px); }
+    to { opacity: 1; translate: 0 0; scale: 1; filter: blur(0); }
+  }
   @keyframes hermes-predictions-breathe { 0%, 100% { opacity: .55; } 50% { opacity: .82; } }
+  @keyframes hermes-predictions-press-bounce {
+    0% { scale: .965; }
+    52% { scale: 1.012; }
+    100% { scale: 1; }
+  }
+  @keyframes hermes-predictions-sheen {
+    0% { transform: translateX(-125%) skewX(-18deg); opacity: 0; }
+    18% { opacity: 1; }
+    100% { transform: translateX(225%) skewX(-18deg); opacity: 0; }
+  }
   @keyframes hermes-predictions-focus-breathe {
     0%, 100% {
       border-color: color-mix(in srgb, var(--prediction-accent) 46%, transparent);
       background-color: color-mix(in srgb, var(--prediction-accent) 6%, transparent);
       box-shadow: 0 0 6px color-mix(in srgb, var(--prediction-accent) 8%, transparent),
-                  inset 0 0.5px 0 color-mix(in srgb, var(--prediction-accent) 18%, transparent);
+                  inset 0 1px 0 color-mix(in srgb, var(--foreground) 12%, color-mix(in srgb, var(--prediction-accent) 20%, transparent));
     }
     50% {
-      border-color: color-mix(in srgb, var(--prediction-accent) 68%, transparent);
+      border-color: color-mix(in srgb, var(--prediction-accent) 70%, transparent);
       background-color: color-mix(in srgb, var(--prediction-accent) 11%, transparent);
-      box-shadow: 0 0 9px color-mix(in srgb, var(--prediction-accent) 15%, transparent),
-                  inset 0 0.5px 0 color-mix(in srgb, var(--prediction-accent) 28%, transparent);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--prediction-accent) 16%, transparent),
+                  inset 0 1px 0 color-mix(in srgb, var(--foreground) 16%, color-mix(in srgb, var(--prediction-accent) 30%, transparent));
     }
+  }
+  [data-composer-predictions] [data-prediction-chip]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 55%;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--foreground) 14%, color-mix(in srgb, var(--prediction-accent) 18%, transparent)) 50%,
+      transparent 100%
+    );
+    transform: translateX(-125%) skewX(-18deg);
   }
   @media (prefers-reduced-motion: reduce) {
     [data-composer-predictions] button,
     [data-composer-predictions] [data-prediction-chip],
+    [data-composer-predictions] [data-prediction-chip]::after,
     [data-composer-predictions] [data-prediction-refresh],
     [data-composer-predictions] [data-prediction-refresh] svg,
     [data-prediction-glider],
@@ -843,13 +875,13 @@ const stripCSS = `
   }
   @media (prefers-reduced-motion: no-preference) {
     [data-composer-predictions] button {
-      transition: background-color 160ms cubic-bezier(.22,1,.36,1), color 160ms cubic-bezier(.22,1,.36,1), border-color 160ms cubic-bezier(.22,1,.36,1), translate 160ms cubic-bezier(.22,1,.36,1), scale 100ms ease-out;
+      transition: background-color 160ms cubic-bezier(.22,1,.36,1), color 160ms cubic-bezier(.22,1,.36,1), border-color 160ms cubic-bezier(.22,1,.36,1), box-shadow 180ms cubic-bezier(.22,1,.36,1), translate 160ms cubic-bezier(.22,1,.36,1), scale 110ms cubic-bezier(.22,1,.36,1);
     }
     [data-prediction-glider] {
-      transition: opacity 100ms ease-out;
+      transition: opacity 110ms ease-out;
     }
     [data-prediction-glider][data-glide="on"] {
-      transition: transform 135ms cubic-bezier(.2, .9, .25, 1), width 135ms cubic-bezier(.2, .9, .25, 1), height 135ms cubic-bezier(.2, .9, .25, 1), opacity 100ms ease-out;
+      transition: transform 165ms cubic-bezier(.22, 1.08, .36, 1), width 165ms cubic-bezier(.22, 1.08, .36, 1), height 165ms cubic-bezier(.22, 1.08, .36, 1), opacity 110ms ease-out;
     }
     [data-prediction-glider][data-active="true"] {
       animation: hermes-predictions-focus-breathe 2.4s ease-in-out infinite;
@@ -863,8 +895,20 @@ const stripCSS = `
     [data-prediction-settings]:is(:hover, [aria-expanded="true"]) [data-prediction-knob="bottom"] {
       transform: translateX(1.5px);
     }
-    [data-composer-predictions] [data-prediction-chip]:hover:not(:disabled) { translate: none; }
+    [data-composer-predictions] [data-prediction-chip]:hover:not(:disabled) {
+      translate: 0 -0.5px;
+      border-color: color-mix(in srgb, var(--prediction-accent) 34%, color-mix(in srgb, var(--ui-text-secondary) 24%, transparent));
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--prediction-accent) 8%, transparent),
+                  inset 0 0.5px 0 color-mix(in srgb, var(--foreground) 10%, transparent);
+    }
     [data-composer-predictions] button:not(:disabled):not([aria-disabled="true"]):active { scale: .965; }
+    [data-composer-predictions] [data-prediction-chip][data-prediction-filled="on"] {
+      border-color: color-mix(in srgb, var(--prediction-accent) 62%, transparent);
+      animation: hermes-predictions-press-bounce 320ms cubic-bezier(.22, 1, .36, 1);
+    }
+    [data-composer-predictions] [data-prediction-chip][data-prediction-filled="on"]::after {
+      animation: hermes-predictions-sheen 440ms cubic-bezier(.16, 1, .3, 1);
+    }
     [data-composer-predictions] [data-prediction-refresh] {
       animation: hermes-predictions-resolve 180ms cubic-bezier(.22,1,.36,1) backwards;
     }
@@ -872,7 +916,7 @@ const stripCSS = `
       animation: hermes-predictions-turn 950ms cubic-bezier(.45,.05,.55,.95) infinite;
     }
     [data-composer-predictions] [data-prediction-chip] {
-      animation: hermes-predictions-resolve 240ms cubic-bezier(.22,1,.36,1) var(--prediction-delay, 0ms) backwards;
+      animation: hermes-predictions-resolve 280ms cubic-bezier(.16, 1, .3, 1) var(--prediction-delay, 0ms) backwards;
     }
   }
   [data-prediction-loading-label] {
@@ -886,12 +930,12 @@ const stripCSS = `
     [data-prediction-loading-label="on"] { transition: opacity 140ms ease-out; }
     @starting-style { [data-prediction-loading-label="on"] { opacity: 0; } }
   }
-  @keyframes hermes-predictions-out { from { opacity: 1 } to { opacity: .28 } }
-  @keyframes hermes-predictions-in { from { opacity: .28 } to { opacity: 1 } }
+  @keyframes hermes-predictions-out { from { opacity: 1; translate: 0 0; scale: 1; } to { opacity: .24; translate: 0 3px; scale: .985; } }
+  @keyframes hermes-predictions-in { from { opacity: .24; translate: 0 5px; scale: .985; } to { opacity: 1; translate: 0 0; scale: 1; } }
   @media (prefers-reduced-motion: no-preference) {
     [data-composer-predictions][data-swap="hold"] [data-prediction-chip] { animation: hermes-predictions-breathe 1.3s ease-in-out infinite; }
-    [data-composer-predictions][data-swap="out"] [data-prediction-chip] { animation: hermes-predictions-out 60ms ease-in both; }
-    [data-composer-predictions][data-swap="in"] [data-prediction-chip] { animation: hermes-predictions-in 80ms ease-out both; }
+    [data-composer-predictions][data-swap="out"] [data-prediction-chip] { animation: hermes-predictions-out 90ms ease-in both; }
+    [data-composer-predictions][data-swap="in"] [data-prediction-chip] { animation: hermes-predictions-in 200ms cubic-bezier(.16, 1, .3, 1) var(--prediction-delay, 0ms) both; }
   }
   @container hermes-cp (max-width: 385px) {
     [data-composer-predictions] [data-prediction-chip] { padding-inline: 8px; }
@@ -952,10 +996,16 @@ const surfaceCSS = `
     overflow: hidden;
     min-height: 0;
   }
-  @keyframes hermes-predictions-action-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+  /* Keep initial loading in the owned slot without growing the idle composer. */
+  [data-prediction-sr-status] {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px; height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
   @media (prefers-reduced-motion: reduce) {
-    [data-prediction-reveal],
-    [data-prediction-action-toggle] svg {
+    [data-prediction-reveal] {
       animation: none !important;
       transition: none !important;
     }
@@ -973,9 +1023,6 @@ const surfaceCSS = `
         opacity: 0;
       }
     }
-    [data-prediction-action-toggle][data-loading="on"] svg {
-      animation: hermes-predictions-action-pulse 1.2s ease-in-out infinite;
-    }
   }`
 
 function motionAllowed(view) {
@@ -986,27 +1033,21 @@ function motionAllowed(view) {
   }
 }
 
-function PredictionActionToggle({ settings, surfaces }) {
+function PredictionActionToggle({ settings }) {
   const enabled = useValue(settings.enabled)
-  const state = useValue($guidance)
-  const owner = useValue(surfaces.selected)
   const copy = useSettingsCopy()
-  const buttonRef = useRef(null)
-  const dock = buttonRef.current?.closest?.('[data-slot="composer-dock"]')
-  const ownsDock = !owner || !dock || dock.contains(owner)
-  const loading = Boolean(enabled && ownsDock && state.loading && !state.suggestions.length)
+  // Actions does not identify the matching bottom-slot session. Keep this a
+  // global settings switch; loading feedback belongs to the owned bottom slot.
   return jsx(Tip, {
     side: 'top',
     style: tipStyle,
-    label: loading ? copy.loading : enabled ? copy.on : copy.off,
-    children: jsxs('button', {
-      ref: buttonRef,
+    label: enabled ? copy.on : copy.off,
+    children: jsx('button', {
       type: 'button',
       role: 'switch',
       'aria-checked': enabled,
       'aria-label': copy.title,
       'data-prediction-action-toggle': '',
-      'data-loading': loading ? 'on' : 'off',
       className: 'inline-flex shrink-0 items-center justify-center rounded-lg hover:bg-(--chrome-action-hover)',
       style: {
         width: '28px', height: '28px', padding: 0,
@@ -1017,23 +1058,16 @@ function PredictionActionToggle({ settings, surfaces }) {
         haptic('tap')
         settings.setEnabled(!settings.enabled.get())
       },
-      children: [
-        loading ? jsx('span', {
-          role: 'status',
-          style: { position: 'absolute', clipPath: 'inset(50%)', width: 1, height: 1, overflow: 'hidden' },
-          children: copy.loading
-        }) : null,
-        jsxs('svg', {
-          width: 18, height: 18, viewBox: '0 0 24 24', 'aria-hidden': true, focusable: 'false',
-          children: [
-            jsx('path', { d: 'M3.25 5.3h7.7M7.1 5.3v16M3.25 21.3h7.7', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' }),
-            jsx('path', {
-              d: 'M17.5 2.4Q18 5.45 21.15 5.95Q18 6.45 17.5 9.5Q17 6.45 13.85 5.95Q17 5.45 17.5 2.4Z',
-              fill: enabled ? 'currentColor' : 'none', stroke: 'currentColor', strokeWidth: 0.9, strokeLinejoin: 'round'
-            })
+      children: jsxs('svg', {
+        width: 18, height: 18, viewBox: '0 0 24 24', 'aria-hidden': true, focusable: 'false',
+        children: [
+          jsx('path', { d: 'M3.25 5.3h7.7M7.1 5.3v16M3.25 21.3h7.7', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' }),
+          jsx('path', {
+            d: 'M17.5 2.4Q18 5.45 21.15 5.95Q18 6.45 17.5 9.5Q17 6.45 13.85 5.95Q17 5.45 17.5 2.4Z',
+            fill: enabled ? 'currentColor' : 'none', stroke: 'currentColor', strokeWidth: 0.9, strokeLinejoin: 'round'
+          })
           ]
-        })
-      ]
+      })
     })
   })
 }
@@ -1273,98 +1307,14 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
   const current = enabled && currentTurn()
   const canRefresh = enabled && ownsSession(activeSessionId)
   const suggestions = state.suggestions.slice(0, preferences.count)
-  const mod = shortcutModifier()
   const refresh = useCallback(() => {
     if (!ownsSession(activeSessionId) || $guidance.get().loading) return
     haptic('tap')
     void generate(activeSessionId, true)
   }, [activeSessionId, ownsSession, generate])
 
-  useEffect(() => {
-    if (!canRefresh) return
-    const view = owner.ownerDocument.defaultView
-    const onKeyDown = event => {
-      if (event.defaultPrevented || event.isComposing || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-      if (event.code === 'KeyR') {
-        event.preventDefault()
-        if (!event.repeat) refresh()
-        return
-      }
-      const match = /^Digit([1-4])$/.exec(event.code)
-      if (!match || !currentTurn() || $guidance.get().loading) return
-      const { count, draftPolicy } = settings.preferences.get()
-      const index = Number(match[1]) - 1
-      const suggestion = index < count ? state.suggestions[index] : null
-      if (suggestion && canFill(draftPolicy)) {
-        event.preventDefault()
-        if (event.repeat) return
-        haptic('tap')
-        void fillComposer(suggestion.prompt, activeSessionId, currentTurn, copy, confirmation, draftPolicy)
-      }
-    }
-    view.addEventListener('keydown', onKeyDown)
-    return () => view.removeEventListener('keydown', onKeyDown)
-  }, [canRefresh, owner, state.suggestions, activeSessionId, currentTurn, copy, settings, refresh])
-
-  useEffect(() => {
-    if (!canRefresh) return
-    const dock = owner.closest('[data-slot="composer-dock"], [data-slot="composer-surface"], [data-room-composer-surface]')
-    if (!dock) return
-    const doc = owner.ownerDocument
-    const view = doc.defaultView
-    let firstTab = null
-    const reset = () => { firstTab = null }
-    const onKeyDown = event => {
-      const previous = firstTab
-      reset()
-      const isArrow = event.key === 'ArrowRight' || event.key === 'ArrowLeft'
-      const isTab = event.key === 'Tab'
-      if ((!isArrow && !isTab) || event.defaultPrevented || event.isComposing ||
-          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-          !currentTurn() || $guidance.get().loading ||
-          owner.querySelector('[data-prediction-settings][aria-expanded="true"]')) return
-      const editor = dock.querySelector('[data-slot="composer-rich-input"]')
-      if (!editor) return
-      const editable = editor.getAttribute('contenteditable')
-      if (editable === 'false' || (editable !== 'true' && !editor.isContentEditable)) return
-      if (editor.textContent.replace(/[\u200B-\u200D\uFEFF]/g, '').trim() ||
-          editor.querySelector('[data-ref-text], img, video, audio') ||
-          dock.querySelector('[data-slot="composer-completion-drawer"]')) return
-      const buttons = [...owner.querySelectorAll('[data-prediction-chip]:enabled')]
-      if (!buttons.length) return
-      if (isArrow) {
-        if (event.target.closest?.('[data-prediction-chip]')) return
-        const fromEditor = editor.contains(event.target)
-        const fromIdleWindow = (event.target === doc.body || event.target === doc.documentElement) &&
-          !view.getSelection?.()?.toString?.() &&
-          !doc.querySelector('[role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]')
-        if (!fromEditor && !fromIdleWindow) return
-        event.preventDefault()
-        event.stopPropagation()
-        ;(event.key === 'ArrowRight' ? buttons[0] : buttons.at(-1)).focus()
-        return
-      }
-      if (event.repeat || !dock.contains(event.target)) return
-      if (previous !== null && event.timeStamp - previous <= 500) {
-        event.preventDefault()
-        if (!event.target.closest?.('[data-prediction-chip]')) buttons[0].focus()
-      } else if (editor.contains(event.target)) {
-        // Keep a single Tab's normal focus navigation. Only the second tap opts in.
-        firstTab = event.timeStamp
-      }
-    }
-    view.addEventListener('keydown', onKeyDown)
-    view.addEventListener('pointerdown', reset)
-    view.addEventListener('compositionstart', reset)
-    view.addEventListener('blur', reset)
-    return () => {
-      view.removeEventListener('keydown', onKeyDown)
-      view.removeEventListener('pointerdown', reset)
-      view.removeEventListener('compositionstart', reset)
-      view.removeEventListener('blur', reset)
-    }
-  }, [canRefresh, currentTurn, owner])
-
+  // Tab/Shift+Tab are native focus traversal. We never inspect or intercept
+  // the composer, its completion menus or any other part of the host UI.
   function gridRows(grid, buttons) {
     if (!buttons.length) return []
     const rects = buttons.map(button => button.getBoundingClientRect())
@@ -1394,8 +1344,22 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
     return rows
   }
 
+  const enterCard = useRef(null)
+  function acceptsCardKey(event) {
+    const key = event.nativeEvent ?? event
+    return !event.defaultPrevented && !key.isComposing && key.keyCode !== 229 &&
+      !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && currentTurn()
+  }
+
+  function returnFromCard(event) {
+    if (!acceptsCardKey(event) || typeof host.composer?.focus !== 'function') return
+    event.preventDefault()
+    event.stopPropagation()
+    host.composer.focus(activeSessionId)
+  }
+
   function navigateCards(event) {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (!acceptsCardKey(event)) return
     const buttons = [...event.currentTarget.querySelectorAll('[data-prediction-chip]:enabled')]
     const index = buttons.indexOf(event.target)
     if (index < 0) return
@@ -1415,16 +1379,31 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
       }
       case 'Home': buttons[0].focus(); break
       case 'End': buttons.at(-1).focus(); break
+      case 'Enter':
+        // Wait for release before filling. setDraft focuses the editor, so
+        // activating on keydown could let held Enter repeat into that editor.
+        event.preventDefault()
+        event.stopPropagation()
+        if (!event.repeat) enterCard.current = { button: buttons[index], request: state.request }
+        return
       case 'Escape':
-        if (ownsSession(activeSessionId)) {
-          if (typeof host.composer?.focus === 'function') host.composer.focus(activeSessionId)
-          else owner.closest('[data-slot="composer-dock"], [data-slot="composer-surface"]')?.querySelector('[data-slot="composer-rich-input"]')?.focus()
-        }
-        break
+        returnFromCard(event)
+        return
       default: return
     }
     event.preventDefault()
     event.stopPropagation()
+  }
+
+  function releaseCard(event) {
+    if (event.key !== 'Enter') return
+    const pressed = enterCard.current
+    enterCard.current = null
+    if (!acceptsCardKey(event) || !pressed || pressed.button !== event.target || pressed.request !== state.request ||
+        !pressed.button.matches('[data-prediction-chip]:enabled')) return
+    event.preventDefault()
+    event.stopPropagation()
+    pressed.button.click()
   }
 
   const revisionPending = Boolean(
@@ -1619,13 +1598,13 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
       !inlineToggle && current && state.waiting ? jsx('span', { className: 'text-xs text-(--ui-text-secondary)', children: copy.waiting }) : null,
       showManualBar
         ? jsx('span', { className: 'text-xs text-(--ui-text-secondary)', children: copy.manualHint }) : null,
-      inlineToggle && hasSuggestions && !state.failed
+      hasSuggestions && preferences.showShortcutBadges && !state.failed
         ? jsx('span', { 'data-prediction-nav-hint': '', 'aria-hidden': true, children: copy.navHint }) : null,
       jsxs('div', {
         'data-prediction-actions': '',
         children: [
           canRefresh ? jsx(Tip, {
-            label: displayLoading ? copy.loading : `${copy.regenerate} (${mod}R)`,
+            label: displayLoading ? copy.loading : copy.regenerate,
             style: tipStyle,
             children: jsxs('button', {
               type: 'button', 'aria-label': copy.regenerate,
@@ -1658,6 +1637,7 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
         'data-layout': preferences.layout,
         'data-lines': preferences.lines,
         onKeyDown: navigateCards,
+        onKeyUp: releaseCard,
         onAnimationEnd: () => {
           const target = hoveredChipRef.current?.isConnected ? hoveredChipRef.current : focusedChipRef.current
           if (target?.isConnected) measureGlider(target, false)
@@ -1683,6 +1663,7 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
           }
         },
         onBlurCapture: event => {
+          if (enterCard.current?.button === event.target) enterCard.current = null
           if (!event.currentTarget.contains(event.relatedTarget)) {
             focusedChipRef.current = null
             if (hoveredChipRef.current?.isConnected) measureGlider(hoveredChipRef.current, true)
@@ -1690,7 +1671,10 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
           }
         },
         children: suggestions.map((suggestion, index) =>
-          jsx(SuggestionButton, { suggestion, index, pending: displayLoading, copy, sessionId: activeSessionId, currentTurn, confirmation, preferences }, suggestion.id))
+          jsx(SuggestionButton, {
+            suggestion, index, pending: displayLoading, copy, sessionId: activeSessionId,
+            currentTurn, confirmation, preferences, onReturnFocus: returnFromCard
+          }, suggestion.id))
       }),
       jsx('span', {
         'data-prediction-glider': '',
@@ -1739,7 +1723,11 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
       children: jsx('div', { 'data-prediction-reveal-inner': '', children: closingTray })
     })
   }
-  return null
+  return current && state.loading ? jsx('span', {
+    role: 'status',
+    'data-prediction-sr-status': '',
+    children: copy.loading
+  }) : null
 }
 
 export default {
@@ -1792,7 +1780,7 @@ export default {
         id: 'toggle',
         area: COMPOSER_AREAS.actions,
         order: 20,
-        render: () => jsx(PredictionActionToggle, { settings, surfaces })
+        render: () => jsx(PredictionActionToggle, { settings })
       })
     }
     ctx.register({
