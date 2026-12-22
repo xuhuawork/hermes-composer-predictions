@@ -60,7 +60,7 @@ hermes plugins install composer-predictions
 ### Previous highlights (`v0.3.1` / `v0.3.0` / `v0.2.0`)
 
 - **Direct 2-line full-prompt cards (WYSIWYG):** Replaces cryptic short labels with up to 4 complete, ready-to-send follow-up prompt cards (`15–42` Chinese characters or `8–22` English words) laid out in a responsive 2-column grid (1-column on narrow panes). Full tooltips appear automatically whenever text overflows or via keyboard focus.
-- **Keyboard shortcuts (`Option/Alt + 1..4` & `Option/Alt + R`):** Stage any suggestion straight into the editable composer without leaving the keyboard (still protected by the 5s overwrite guard and never auto-sends), or press `Option/Alt + R` to fetch a fresh set.
+- **Scoped card-grid keyboard navigation:** `Tab` into the card grid and navigate with arrow keys / `Home` / `End`, press `Enter` to stage any suggestion straight into the editable composer (still protected by the 5s overwrite guard and never auto-sends), or press `Esc` to return focus to the composer. No global `window` shortcuts are hijacked.
 - **Instant turn cache & strict scope isolation:** Reopening an unchanged turn reuses validated suggestions without another model call. Switching panes, editing history, or reconnecting guarantees late results never land in the wrong draft.
 
 ### Quick Install
@@ -122,8 +122,8 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 ### v0.4.0 更新亮点
 
 - **新版 Portal 输入框原生适配（未出预测 0 占位）：** `I✦` 开关内嵌至 `composer.actions`（发送键旁），预测卡片留在框内 `composer.bottom` 整宽对称排布（去掉卡片上方重复横线）。未出预测、生成中或关闭时底部完全收起，输入框保持原版高度不占空间；就绪后以轻盈 `180ms` 动效展开。
-- **二维方向键直选 + 键盘/悬停联动柔光高亮框：** 空输入框或窗口空闲态直接按 `→` / `←`（同时保留双 `Tab`）即可切入候选，`2×2` 及多行布局支持 `↑` / `↓` 按列切行（单行布局和输入框内绝不拦截上下键），`Enter` 只填草稿不发送、`Esc` 回到打字区。`135ms` 柔光呼吸高亮框同时跟随键盘与鼠标悬停平滑滑动，深浅色主题自动匹配 Portal 品牌强调色（深色 `#8585ff` / 浅色 `#0000f2`）。
-- **内嵌精准设置 + 丝滑 FLIP 布局过渡 & 3→4 防撤回：** 支持在悬浮设置窗（或原生设置页）实时调节**数量（`2/3/4`）、布局（`自动/单列/双列`）、行数（`1/2/全文`）、触发方式（`自动/手动`）、已有草稿策略（`确认/替换/追加`）、语言（`自动/中文/英文`）与快捷键角标**。单列/双列切换走 `180ms` 纯 GPU FLIP 过渡告别卡顿；从 3 调到 4 或切语言时保留旧卡片进入 `hold` 态，绝不撤回面板或关闭设置弹窗。
+- **纯卡片网格内二维方向键 + 键盘/悬停联动玻璃滑块：** `Tab` 聚焦卡片后即可用 `←` / `→` / `↑` / `↓` / `Home` / `End` 在网格内移动（单行布局和输入框内绝不拦截任何按键），`Enter` 或点击只填可编辑草稿不发送并触发轻快弹压与斜向玻璃扫光，`Esc` 通过官方接口回到打字区。`165ms` 微弹性呼吸玻璃滑块同时跟随键盘与鼠标悬停平滑滑动，深浅色主题自动匹配 Portal 品牌强调色（深色 `#8585ff` / 浅色 `#0000f2`）。
+- **内嵌精准设置 + 丝滑 FLIP 布局过渡 & 3→4 防撤回：** 支持在悬浮设置窗（或原生设置页）实时调节**数量（`2/3/4`）、布局（`自动/单列/双列`）、行数（`1/2/全文`）、触发方式（`自动/手动`）、已有草稿策略（`确认/替换/追加`）、语言（`自动/中文/英文`）与键盘操作提示**。单列/双列切换走 `180ms` 纯 GPU FLIP 过渡告别卡顿；从 3 调到 4 或切语言时保留旧卡片进入 `hold` 态，绝不撤回面板或关闭设置弹窗。
 - **完整无障碍动效降级：** 系统开启「减少动态效果」（`prefers-reduced-motion: reduce`）后，自动关闭呼吸、入场、滑动、展开收起与 FLIP 动画，仅保留清晰的 `1px` 静息高亮框。
 
 ### 此前核心能力（`v0.3.1` / `v0.3.0` / `v0.2.0`）
@@ -175,9 +175,9 @@ If you are an AI agent (Hermes, Claude Code, Codex, etc.) helping a user discove
 ### 交互细节、版本兼容与第 13 条透明披露
 
 - **语言与排版：** 控件随宿主/用户用语显示中文或英文，也可在悬浮设置窗内随时切换（`自动 / 中文 / 英文`）。最多 4 张完整提示词卡片支持 `自动 / 单列 / 双列` 与 `1 行 / 2 行 / 全文` 实时调整（溢出时悬停或聚焦显示全文，填入草稿永不截断）。
-- **操作：** 在 **Hermes 1.0**（Portal 输入框）上，`I✦` 开关内嵌在发送键旁（`composer.actions`），未出预测时底部 0 占位；支持空输入框直接按 `→` / `←` / `↑` / `↓`（及双 `Tab`）选卡、`Enter` 仅填草稿、`Esc` 回输入框，以及右侧「换一组」（`Option/Alt + R`）与精准设置。后台聊天标签不会替当前输入框生成；多窗格无法确认归属时不填稿。
+- **操作：** 在 **Hermes 1.0**（Portal 输入框）上，`I✦` 开关内嵌在发送键旁（`composer.actions`），未出预测时底部 0 占位；按 `Tab` 聚焦卡片后可用 `→` / `←` / `↑` / `↓` 选卡、`Enter` 或点击仅填草稿、`Esc` 回输入框，以及右侧「换一组」与精准设置。后台聊天标签不会替当前输入框生成；多窗格无法确认归属时不填稿。
 - **版本对应关系：** **`v0.4.0`** 面向 **Hermes 1.0** 新版桌面端打造；若你仍在使用 **1.0 之前的旧版 Hermes Desktop**，请安装旧版 **[`v0.3.1`](https://github.com/xuhuawork/hermes-composer-predictions/releases/tag/v0.3.1)**。同时兼容包含 [PR #151206](https://github.com/NousResearch/hermes-agent/pull/151206) 的内联灰字预览宿主。详见[兼容性文档](docs/compatibility.zh-CN.md)与[独立中文文档](README.zh-CN.md)。
-- **模型、隐私与费用（Rule 13）：** 安装后默认开启。助手回复结束、打开符合条件的会话或点「换一组」时，新生成最多取最近六条非空可见问答（共 `12,000` 字符），通过宿主配置的网关调用 `llm.oneshot`（`composer_predictions`，超时 `150000ms`）；经校验的缓存无需再推理。系统、工具与隐藏推理内容不发送；可见正文中的敏感信息不自动脱敏。草稿不作为模型输入，本地仅通过插件存储保存开关状态与显示/交互偏好（数量、布局、行数、触发方式、草稿策略、语言、快捷键角标）。
+- **模型、隐私与费用（Rule 13）：** 安装后默认开启。助手回复结束、打开符合条件的会话或点「换一组」时，新生成最多取最近六条非空可见问答（共 `12,000` 字符），通过宿主配置的网关调用 `llm.oneshot`（`composer_predictions`，超时 `150000ms`）；经校验的缓存无需再推理。系统、工具与隐藏推理内容不发送；可见正文中的敏感信息不自动脱敏。草稿不作为模型输入，本地仅通过插件存储保存开关状态与显示/交互偏好（数量、布局、行数、触发方式、草稿策略、语言、键盘操作提示）。
 
 ---
 
