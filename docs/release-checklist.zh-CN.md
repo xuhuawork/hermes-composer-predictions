@@ -2,7 +2,15 @@
 
 [English](release-checklist.md) · [README](../README.zh-CN.md)
 
-**状态：** 已发布至 `0.5.0`（官方插件目录 `plugin-catalog/composer-predictions.yaml`，首次合并于 `NousResearch/hermes-agent#157436`）。下方分别记录自动化验收、隔离 Electron 实测与发布节点；涉及 PR #151206 的框内预览项仅适用于包含该 PR 的宿主版本。
+**状态：** `0.5.1` 已完成本地校验（官方插件目录 `plugin-catalog/composer-predictions.yaml`，首次合并于 `NousResearch/hermes-agent#157436`；目录更新在 PR #177717 待审）。下方分别记录自动化验收、隔离 Electron 实测与发布节点；涉及 PR #151206 的框内预览项仅适用于包含该 PR 的宿主版本。
+
+## v0.5.1 发布门槛
+
+- [x] 版本号同步升级至 `0.5.1`（`plugin.yaml`、`package.json`、`package-lock.json` 与 `plugin.js` 启动日志），并通过 `npm run build` 生成逐字节一致的 `desktop/plugin.js`（`SHA-256: 7c210d5d67310558687fe75b87b1a500c6f5bd118b222168f70b93947f1f31c5`）。
+- [x] `npm run check`：**236/236** 全部通过，覆盖隔离安装、手打同名行、空白与外部编辑、草稿不可读、会话内串行写入、读取挂起、确认时限、手动模式和预览清理。新请求（含刷新）可在读取 `session.history` **之前**申请一次原生预览票据，之后不补领、不重试。稍后发现缓存失效时仍可显示底部建议。重叠请求仅在复用同一次生成时沿用原票据。刷新失败会撤销挂起票据，不用它发布回退建议。宿主拒绝或无法发布时，按原对象清理未发布票据。
+- [x] `hermes plugins validate . --json`：**13/13** 全部通过（`security scan: safe`，`desktop surface: stays inside the plugin SDK surface`，`verdict: portable`），与 `docs/official-validation.json` 一致。
+- [x] 双语 README、CHANGELOG、兼容性说明、CONTRIBUTING 与验证记录已同步至 `v0.5.1`，明确区分本地 `session.history` 读取与 `llm.oneshot` 模型发送范围。
+- [x] 隔离 Electron Desktop 窗口 P0-1 至 P0-6 通过（构建 `7c210d5d…`，含 #151206 的宿主、脚本化模型、临时主目录和用户数据，控制台及页面零报错）。覆盖收起与复弹、有无正文中断、多选与确认、原生快捷键及减弱动效。对手打或确认填入的同名文字，多选追加后只撤回自己的副本，不发送。未测试日用配置。
 
 ## v0.5.0 发布门槛
 
@@ -38,7 +46,7 @@
 - [ ] 真实窗口确认加载、生成及任务/模型路由，逐条精确填草稿且不发送。
 - [ ] 真实已有草稿的 5 秒二次点击保护、中英通知及重启后偏好持久化。
 - [ ] 检查已定稿玻璃样式、悬停/聚焦提示、长中文/URL、窄窗口及主题对比。
-- [ ] 含 PR #151206 的宿主验证 Tab 循环、→ 接受、Esc 关闭、正常 Shift+Tab、输入法、输入、竞争菜单/焦点、作用域切换、禁用及热重载。
+- [ ] 含 PR #151206 的宿主验证 Tab / → 接受、多候选未编辑状态下 Tab / Shift+Tab 正反向循环（单候选 Tab 焦点导航）、Esc 清除/隐藏、输入法、输入、竞争菜单/焦点、作用域切换、禁用及热重载。
 
 模拟测试证明插件契约，不等于原生键盘/输入法或真实视觉验收。原样式定义不变，不伪造现场截图。
 

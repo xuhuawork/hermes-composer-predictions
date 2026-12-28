@@ -2,7 +2,15 @@
 
 [简体中文](release-checklist.zh-CN.md) · [README](../README.md)
 
-**Status:** Released through `0.5.0` (official Hermes Plugin Catalog entry `plugin-catalog/composer-predictions.yaml`, originally merged in `NousResearch/hermes-agent#157436`). Checked items below record automated, isolated Electron E2E, and publication verification; PR #151206 host-preview items apply only to hosts containing that PR.
+**Status:** Candidate `0.5.1` verified locally (official Hermes Plugin Catalog entry `plugin-catalog/composer-predictions.yaml`, originally merged in `NousResearch/hermes-agent#157436`; update pending PR #177717). Checked items below record automated, isolated Electron E2E, and publication verification; PR #151206 host-preview items apply only to hosts containing that PR.
+
+## v0.5.1 release gates
+
+- [x] Version bumped to `0.5.1` in `plugin.yaml`, `package.json`, `package-lock.json`, and `plugin.js` loaded trace; `desktop/plugin.js` rebuilt byte-identically (`npm run build`, `SHA-256: 7c210d5d67310558687fe75b87b1a500c6f5bd118b222168f70b93947f1f31c5`).
+- [x] `npm run check`: **236/236** passing, including isolated installation, matching user lines, whitespace and external edits, unreadable drafts, per-session writes, stalled reads, confirmation deadlines, Manual mode and preview cleanup. A fresh request (including refresh) may acquire a native preview ticket once **before** `session.history`. No late acquisition or retry: a cache miss discovered later can still show bottom rows. Overlapping requests reuse the original ticket only for the same generation. Failed refreshes cancel the pending ticket and never publish fallback rows under it. Declined or unavailable publication releases the exact unpublished ticket.
+- [x] `hermes plugins validate . --json`: **13/13** checks passed (`security scan: safe`, `desktop surface: stays inside the plugin SDK surface`, `verdict: portable`), matching `docs/official-validation.json`.
+- [x] Bilingual READMEs, CHANGELOG, compatibility docs, CONTRIBUTING, and validation log synced to `v0.5.1` with explicit distinction between local `session.history` reads and `llm.oneshot` model transmission.
+- [x] Isolated Electron Desktop P0-1 through P0-6 passed on `7c210d5d…` (PR #151206 host, scripted provider, temporary home and user data, zero console/page errors). Covered collapse and return, partial vs empty interruptions, Multi and Confirm, native keyboard cycling and reduced motion. Multi appended then removed only its own copy of matching typed or Confirm-filled text, with no submission. The daily profile was not tested.
 
 ## v0.5.0 release gates
 
@@ -38,7 +46,7 @@
 - [ ] Confirm loading/generation in a real window, task/model routing and all three exact click insertions without send.
 - [ ] Confirm 5-second same-chip protection against a real existing draft, English/Chinese notifications, state persistence after restart.
 - [ ] Inspect approved glass styling, tooltip focus/hover, long Chinese/URLs, narrow windows and theme contrast.
-- [ ] On a PR #151206 host, test Tab wraparound / → accept / Esc hide, normal Shift+Tab, IME, typing, competing menus/focus, scope changes, disable and hot reload.
+- [ ] On a PR #151206 host, test Tab / → accept, Tab / Shift+Tab cycling across multiple untouched choices (single-choice Tab focus traversal), Esc clear/dismiss, IME, typing, competing menus/focus, scope changes, disable and hot reload.
 
 Mocks validate plugin contracts, not native keyboard/IME or live visual fidelity. Existing style definitions are unchanged; live screenshots are not fabricated.
 

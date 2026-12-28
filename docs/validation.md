@@ -2,6 +2,15 @@
 
 This records actual local candidate-preparation commands, not a public release or live-window acceptance. 本页为真实本地命令证据，不代表公开发布或真实窗口验收。
 
+## v0.5.1
+
+- `npm run build`: synced root `plugin.js` → `desktop/plugin.js` (`SHA-256: 7c210d5d67310558687fe75b87b1a500c6f5bd118b222168f70b93947f1f31c5`).
+- `npm run check`: artifact byte-identity check, `node --check` syntax checks, real React/jsdom behavior tests and isolated installer CLI tests. **236 tests, 236 pass, 0 fail, 0 skipped**.
+- Draft coverage: matching hand-typed lines, whitespace, CRLF and lone CR, changed snapshots, failed writes, unreadable drafts, overlapping clicks, per-session ordering, timeouts, hidden rows and click-time confirmation. Draft reads keep the host receiver, time out after two seconds per read and are abandoned when a row is hidden. Multi rechecks delayed or contended reads before writing; Confirm rechecks delayed reads before writing and checks its five-second deadline again. A delayed verification cancels the write even if both snapshots match. The SDK cannot distinguish identical retyped text or lock edits between the final snapshot and `setDraft`.
+- Also tested: Manual language sync without automatic model calls, scoped preview lifecycle, legacy boolean handles, guarded `notePredictionFill` and animation cleanup. A fresh request (including refresh) may acquire a native preview ticket once **before** `session.history`. No late acquisition or retry: a cache miss discovered later can still show bottom rows. Overlapping requests reuse the original ticket only for the same generation. Failed refreshes cancel the pending ticket and never publish fallback rows under it. Declined or unavailable publication releases the exact unpublished ticket.
+- `hermes plugins validate . --json`: **Exit 0; 13/13 checks passed, 0 failures, 1 expected manifest-only warning** (`security scan: safe`, `desktop surface: stays inside the plugin SDK surface`, `verdict: portable`). Output saved in [official-validation.json](official-validation.json).
+- Isolated Electron Desktop P0-1 through P0-6 passed on `7c210d5d…` (PR #151206 host, scripted provider, temporary home and user data, zero console/page errors). Covered collapse and return, partial vs empty interruptions, Multi and Confirm, native keyboard cycling and reduced motion. Multi appended then removed only its own copy of matching typed or Confirm-filled text, with no submission. The daily profile was not tested.
+
 ## v0.5.0
 
 - `npm run build`: synced root `plugin.js` → `desktop/plugin.js` (`SHA-256: 54e04681d2a77dca6ece870fd0fb2ea38db82b767444476eabfdf2f7bc4d724a`).

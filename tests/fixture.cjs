@@ -53,7 +53,7 @@ async function fixture(t, options = {}) {
   global.document = dom.window.document
   global.IS_REACT_ACT_ENVIRONMENT = true
   const storage = options.storage || new Map()
-  const calls = [], previews = [], notifications = [], drafts = new Map([['session-1', 'existing draft']]), sends = [], insertions = [], events = new Map()
+  const calls = [], previews = [], notifications = [], drafts = new Map([['session-1', options.initialDraft ?? '']]), sends = [], insertions = [], events = new Map()
   const active = atom('session-1'), profile = atom('default'), connectionId = atom('local'), gateway = atom(options.gatewayState === undefined ? 'open' : options.gatewayState)
   const busy = options.busy !== undefined ? atom(options.busy) : null
   const awaitingResponse = options.awaitingResponse !== undefined ? atom(options.awaitingResponse) : null
@@ -84,7 +84,7 @@ async function fixture(t, options = {}) {
   if (options.beginPredictions) composer.beginPredictions = options.beginPredictions
   if (predictionSelection) composer.predictionSelection = predictionSelection
   if (options.notePredictionFill) composer.notePredictionFill = options.notePredictionFill
-  if (options.getDraft) composer.getDraft = options.getDraft
+  if (!options.noGetDraft) composer.getDraft = options.getDraft || (async id => drafts.get(id) ?? '')
   if (options.focusComposer) composer.focus = options.focusComposer
   if (options.noSetDraft) delete composer.setDraft
   if (options.noPreview) { delete composer.setPredictions; delete composer.clearPredictions }
@@ -114,16 +114,21 @@ async function fixture(t, options = {}) {
   const source = fs.readFileSync(path.join(__dirname, '..', 'plugin.js'), 'utf8')
   const compiled = transformSync(source, { format: 'cjs', target: 'node22' }).code
   const module = { exports: {} }
-  vm.runInNewContext(compiled, {
+  const sandbox = {
     module, exports: module.exports, window: dom.window, document: dom.window.document,
     Date: class extends Date { static now() { return options.now ? options.now() : Date.now() } },
-    console: { ...console, debug() {} }, setTimeout, clearTimeout,
+    console: { ...console, debug() {} },
+    setTimeout: options.setTimeout || setTimeout,
+    clearTimeout: options.clearTimeout || clearTimeout,
     require(name) {
       if (name === '@hermes/plugin-sdk') return sdk
       if (name === 'react' || name === 'react/jsx-runtime') return require(name)
       throw new Error(`Non-SDK import: ${name}`)
     }
-  }, { filename: 'plugin.js' })
+  }
+  if (options.requestAnimationFrame) sandbox.requestAnimationFrame = options.requestAnimationFrame
+  if (options.cancelAnimationFrame) sandbox.cancelAnimationFrame = options.cancelAnimationFrame
+  vm.runInNewContext(compiled, sandbox, { filename: 'plugin.js' })
   const contributions = [], settingsPages = []
   const ctx = {
     storage: { get: (key, fallback) => storage.has(key) ? storage.get(key) : fallback, set: (key, value) => storage.set(key, value) },

@@ -96,6 +96,7 @@ const COPY = {
       replace: 'Click to replace the current draft. Never auto-sends.'
     },
     insertionFailed: 'Could not fill this composer. Please try again.',
+    draftReadUnavailable: 'Cannot read the current draft in this Hermes Desktop version. Update Hermes Desktop or switch Draft mode to Replace.',
     confirmReplace: 'Draft is not empty. Click the same suggestion again within 5 seconds to replace it.',
     unsupported: 'Update Hermes Desktop to enable click-to-fill.'
   },
@@ -138,6 +139,7 @@ const COPY = {
       replace: '点击直接替换当前草稿，绝不自动发送'
     },
     insertionFailed: '无法填入当前输入框，请重试。',
+    draftReadUnavailable: '当前桌面端版本无法读取草稿。请更新 Hermes Desktop，或在设置中将草稿模式切为「替换」。',
     confirmReplace: '草稿已有内容。请在 5 秒内再次点击同一建议以替换当前草稿。',
     unsupported: '请更新 Hermes Desktop 以启用点击填入。'
   }
@@ -495,41 +497,174 @@ function normalizePromptLine(text) {
   return String(text ?? '').trim().replace(/\s+/gu, ' ')
 }
 
-function findPromptRange(draftLines, value) {
-  const targetLines = String(value ?? '').replace(/\r\n?/gu, '\n').split('\n').map(normalizePromptLine).filter(Boolean)
-  if (!targetLines.length) return null
-  for (let i = 0; i <= draftLines.length - targetLines.length; i++) {
-    let matched = true
-    for (let j = 0; j < targetLines.length; j++) {
-      if (normalizePromptLine(draftLines[i + j]) !== targetLines[j]) {
-        matched = false
-        break
+function isLineBreakChar(ch) {
+  return ch === '\n' || ch === '\r'
+}
+
+function prefixIntact(draft, prefixStart, prefix) {
+  if (!prefix) return true
+  if (prefixStart < 0 || prefixStart + prefix.length > draft.length) return false
+  if (draft.slice(prefixStart, prefixStart + prefix.length) !== prefix) return false
+  // Treat CRLF as an indivisible newline sequence: never claim the LF half of \r\n.
+  if (prefix.startsWith('\n') && prefixStart > 0 && draft[prefixStart - 1] === '\r') return false
+  return true
+}
+
+function spanBoundariesIntact(draft, start, end) {
+  return start >= 0 && end >= start && end <= draft.length &&
+    (start === 0 || isLineBreakChar(draft[start - 1])) &&
+    (end === draft.length || isLineBreakChar(draft[end]))
+}
+
+function reconcileMultiSpans(prevDraft, currentDraft, spans) {
+  if (!Array.isArray(spans) || !spans.length || typeof prevDraft !== 'string' || typeof currentDraft !== 'string') {
+    return []
+  }
+  // Host composer APIs expose full-draft snapshots rather than editor change
+  // transactions. Any external edit between snapshots makes span and separator
+  // provenance unprovable, so fail closed and preserve the user's draft verbatim.
+  if (prevDraft !== currentDraft) return []
+  const surviving = []
+  for (const span of spans) {
+    if (
+      span.prefixStart < 0 ||
+      span.start !== span.prefixStart + span.prefix.length ||
+      span.end > currentDraft.length ||
+      currentDraft.slice(span.start, span.end) !== span.text ||
+      !spanBoundariesIntact(currentDraft, span.start, span.end)
+    ) {
+      continue
+    }
+    if (prefixIntact(currentDraft, span.prefixStart, span.prefix)) {
+      surviving.push(span)
+    } else {
+      surviving.push({ ...span, prefixStart: span.start, prefix: '' })
+    }
+  }
+  return surviving
+}
+
+function applyMultiToggle(currentDraft, value, id, spans) {
+  const existingIndex = id ? spans.findIndex(span => span.id === id) : -1
+  if (existingIndex >= 0) {
+    const target = spans[existingIndex]
+    const targetHasPrefix = Boolean(target.prefix) && prefixIntact(currentDraft, target.prefixStart, target.prefix)
+    const removeStart = targetHasPrefix ? target.prefixStart : target.start
+    let removeEnd = target.end
+    let absorbNextPrefix = false
+    if (!targetHasPrefix && existingIndex + 1 < spans.length) {
+      const nextSpan = spans[existingIndex + 1]
+      if (
+        nextSpan.prefixStart === target.end &&
+        nextSpan.prefix.length > 0 &&
+        prefixIntact(currentDraft, nextSpan.prefixStart, nextSpan.prefix)
+      ) {
+        removeEnd = nextSpan.start
+        absorbNextPrefix = true
       }
     }
-    if (matched) return { start: i, count: targetLines.length }
+    const nextDraft = currentDraft.slice(0, removeStart) + currentDraft.slice(removeEnd)
+    const removedLen = removeEnd - removeStart
+    const nextSpans = []
+    for (let i = 0; i < spans.length; i++) {
+      if (i === existingIndex) continue
+      const span = spans[i]
+      if (i < existingIndex) {
+        nextSpans.push(span)
+      } else if (absorbNextPrefix && i === existingIndex + 1) {
+        const nextStart = span.start - removedLen
+        nextSpans.push({
+          ...span,
+          prefixStart: nextStart,
+          prefix: '',
+          start: nextStart,
+          end: span.end - removedLen
+        })
+      } else {
+        nextSpans.push({
+          ...span,
+          prefixStart: span.prefixStart - removedLen,
+          start: span.start - removedLen,
+          end: span.end - removedLen
+        })
+      }
+    }
+    return { action: 'remove', nextDraft, spans: nextSpans }
   }
-  return null
+  const prefix = currentDraft.length > 0 && !isLineBreakChar(currentDraft[currentDraft.length - 1]) ? '\n' : ''
+  const prefixStart = currentDraft.length
+  const start = prefixStart + prefix.length
+  const end = start + value.length
+  return {
+    action: 'add',
+    nextDraft: `${currentDraft}${prefix}${value}`,
+    spans: id ? [...spans, { id, prefixStart, prefix, start, end, text: value }] : spans
+  }
 }
 
-function toggleDraftLine(currentDraft, value) {
-  const raw = typeof currentDraft === 'string' ? currentDraft.replace(/\r\n?/gu, '\n') : ''
-  if (!raw.trim()) return { action: 'add', nextDraft: value }
-  const lines = raw.split('\n')
-  const range = findPromptRange(lines, value)
-  if (range) {
-    lines.splice(range.start, range.count)
-    const nextDraft = lines.join('\n').replace(/^\n+|\n+$/gu, '').replace(/\n{3,}/gu, '\n\n')
-    return { action: 'remove', nextDraft }
+function reserveSessionLock(locks, key) {
+  if (!locks) return { wait: null, release: () => {}, isContended: () => false }
+  let gate = locks.get(key)
+  const prev = gate && gate.count > 0 ? gate.tail : null
+  if (!gate) {
+    gate = { tail: Promise.resolve(), count: 0 }
+    locks.set(key, gate)
   }
-  const trimmedEnd = raw.replace(/\s+$/u, '')
-  return { action: 'add', nextDraft: `${trimmedEnd}\n${value}` }
+  gate.count += 1
+  let releaseNext
+  const mine = new Promise(resolve => { releaseNext = resolve })
+  gate.tail = mine
+  let released = false
+  return {
+    wait: prev,
+    isContended: () => !released && gate.count > 1,
+    release: () => {
+      if (released) return
+      released = true
+      gate.count -= 1
+      releaseNext()
+      if (gate.count === 0 && gate.tail === mine) {
+        locks.delete(key)
+      }
+    }
+  }
 }
 
-function selectedIdsFromDraft(draft, suggestions) {
-  const raw = typeof draft === 'string' ? draft.replace(/\r\n?/gu, '\n') : ''
-  if (!raw.trim()) return []
-  const lines = raw.split('\n')
-  return suggestions.filter(item => Boolean(findPromptRange(lines, item.prompt))).map(item => item.id)
+function resetAttempt(ref) {
+  ref.current.read?.cancel()
+  ref.current = { pending: null }
+}
+
+async function readDraftWithTiming(sessionId, attempt, suggestionId) {
+  let settled = false
+  let slow = false
+  const readPromise = Promise.resolve(host.composer.getDraft(sessionId))
+  void readPromise.then(() => { settled = true }, () => { settled = true })
+  // Any host/user input event or async IPC response crosses a macrotask boundary,
+  // so checking after a short microtask chain deterministically detects reads
+  // that yielded to the event loop without wall-clock flakiness.
+  void Promise.resolve()
+    .then(() => Promise.resolve())
+    .then(() => Promise.resolve())
+    .then(() => {
+      if (!settled) slow = true
+    })
+  // Abandon reads only. A write already handed to the host must finish in order.
+  let timer
+  const pending = { id: suggestionId }
+  const invalidated = new Promise(resolve => {
+    pending.cancel = () => resolve(null)
+    timer = setTimeout(pending.cancel, 2000)
+  })
+  attempt.read?.cancel()
+  attempt.read = pending
+  try {
+    const draft = await Promise.race([readPromise, invalidated])
+    return { draft, slow }
+  } finally {
+    clearTimeout(timer)
+    if (attempt.read === pending) attempt.read = null
+  }
 }
 
 async function fillComposer(
@@ -539,80 +674,235 @@ async function fillComposer(
   copy,
   confirmation,
   draftPolicy,
-  { suggestionId, fallbackSelected = [], suggestions = [], predictionHandle, onApplied } = {}
+  { suggestionId, multiTrack, predictionHandle, publishedPreview, sessionWrites, writeScopeKey, isVisible, onReconciled, onApplied } = {}
 ) {
   const value = String(text ?? '').trim()
   const attempt = confirmation.current
   const clickedAt = Date.now()
-  const sequence = (attempt.sequence ?? 0) + 1
-  attempt.sequence = sequence
-  // Change the target before awaiting the SDK: late reads cannot revive a
-  // previous chip's confirmation or extend the window beyond the click time.
-  if (attempt.target !== value) attempt.pending = null
-  attempt.target = value
-  const isCurrent = () => confirmation.current === attempt && attempt.sequence === sequence &&
-    currentTurn()
+  const canStart = () => confirmation.current === attempt && currentTurn() && (!isVisible || isVisible())
+  if (!value || !canStart()) return null
 
-  if (!value || !isCurrent()) return null
+  const writeKey = writeScopeKey ?? sessionId
+  // Confirm mode may only authorize replacement using a prompt that already
+  // existed when this click happened; queued clicks never consume later prompts.
+  const clickConfirmation = draftPolicy !== 'toggle' && draftPolicy !== 'replace'
+    ? (attempt.pending && attempt.pending.text === value && clickedAt < attempt.pending.expires
+        ? attempt.pending
+        : null)
+    : null
 
+  let multiLock = null
+  let writeLock = null
+  let sequence = null
+  let isCurrent = () => false
+  let draftReadSucceeded = false
+  const resetMultiTrack = () => {
+    if (multiTrack) multiTrack.current = { draft: null, spans: [] }
+    onReconciled?.([])
+  }
+  const waitForWrites = async () => {
+    while (sessionWrites?.has(writeKey)) {
+      await sessionWrites.get(writeKey).tail
+    }
+  }
   try {
+    if (draftPolicy === 'toggle') {
+      // Serialize Multi read-reconcile-write clicks per-attempt (not on the
+      // session write lock) so policy switches, remounts, or unmounts are never
+      // blocked by a stale/hung getDraft, while still preserving rapid click
+      // order and hidden-item reconciliation within the same Multi attempt.
+      if (!attempt.multiQueue) attempt.multiQueue = new Map()
+      multiLock = reserveSessionLock(attempt.multiQueue, writeKey)
+      if (multiLock.wait) await multiLock.wait
+      await waitForWrites()
+    } else if (draftPolicy === 'replace') {
+      writeLock = reserveSessionLock(sessionWrites, writeKey)
+      if (writeLock.wait) await writeLock.wait
+    } else {
+      await waitForWrites()
+    }
+    if (!canStart()) return null
+    sequence = (attempt.sequence ?? 0) + 1
+    attempt.sequence = sequence
+    // Change the target before awaiting the SDK: late reads cannot revive a
+    // previous chip's confirmation or extend the window beyond the click time.
+    if (attempt.target !== value) attempt.pending = null
+    attempt.target = value
+    isCurrent = () => confirmation.current === attempt && attempt.sequence === sequence && currentTurn()
+    const canCommit = () => isCurrent() && (!isVisible || isVisible())
+
     if (typeof host.composer?.setDraft !== 'function') {
+      if (draftPolicy === 'toggle') resetMultiTrack()
       host.notify?.({ kind: 'error', message: copy.unsupported })
       return null
     }
     let nextDraft = value
     let action = 'add'
     let wasEmpty = false
+    let nextSpans = null
     if (draftPolicy === 'toggle') {
-      if (typeof host.composer.getDraft === 'function') {
-        const draft = await host.composer.getDraft(sessionId)
-        if (!isCurrent()) return null
-        wasEmpty = typeof draft !== 'string' || !draft.trim()
-        const toggled = toggleDraftLine(draft, value)
-        nextDraft = toggled.nextDraft
-        action = toggled.action
-      } else {
-        const currentPrompts = suggestions
-          .filter(item => fallbackSelected.includes(item.id))
-          .map(item => item.prompt)
-        wasEmpty = currentPrompts.length === 0
-        const toggled = toggleDraftLine(currentPrompts.join('\n'), value)
-        nextDraft = toggled.nextDraft
-        action = toggled.action
+      if (typeof host.composer.getDraft !== 'function') {
+        attempt.pending = null
+        resetMultiTrack()
+        host.notify?.({ kind: 'error', message: copy.draftReadUnavailable })
+        return null
       }
-    } else if (draftPolicy !== 'replace' && typeof host.composer.getDraft === 'function') {
-      const draft = await host.composer.getDraft(sessionId)
+      const first = await readDraftWithTiming(sessionId, attempt, suggestionId)
       if (!isCurrent()) return null
-      const currentText = typeof draft === 'string' ? draft.trim() : ''
-      wasEmpty = !currentText
-      if (currentText && currentText !== value) {
-        const pending = attempt.pending
-        if (!pending || pending.text !== value || pending.draft !== draft || Date.now() >= pending.expires) {
-          attempt.pending = { text: value, draft, expires: clickedAt + 5000 }
-          host.notify?.({ kind: 'info', message: copy.confirmReplace })
+      if (typeof first.draft !== 'string') {
+        attempt.pending = null
+        resetMultiTrack()
+        if (!isVisible || isVisible()) host.notify?.({ kind: 'error', message: copy.insertionFailed })
+        return null
+      }
+      let draft = first.draft
+      const tracked = multiTrack?.current ?? { draft: null, spans: [] }
+      let liveSpans = reconcileMultiSpans(tracked.draft, draft, tracked.spans)
+      // Commit reconciled ownership immediately upon observing the draft so a failed
+      // setDraft or an aborted hidden-suggestion click cannot resurrect stale spans.
+      if (multiTrack) {
+        multiTrack.current = { draft, spans: liveSpans }
+      }
+      onReconciled?.(liveSpans.map(span => span.id))
+      draftReadSucceeded = true
+      if (!canCommit()) return null
+      let toggled = applyMultiToggle(draft, value, suggestionId, liveSpans)
+      // A second delayed snapshot cannot establish freshness, even on equality.
+      // The SDK offers separate reads and writes, not an atomic compare-and-set.
+      if (first.slow || multiLock?.isContended()) {
+        draftReadSucceeded = false
+        const verified = await readDraftWithTiming(sessionId, attempt, suggestionId)
+        if (!isCurrent()) return null
+        if (verified.slow || typeof verified.draft !== 'string') {
+          attempt.pending = null
+          resetMultiTrack()
+          if (!isVisible || isVisible()) host.notify?.({ kind: 'error', message: copy.insertionFailed })
+          return null
+        }
+        draftReadSucceeded = true
+        if (verified.draft !== draft) {
+          liveSpans = reconcileMultiSpans(draft, verified.draft, liveSpans)
+          if (multiTrack) {
+            multiTrack.current = { draft: verified.draft, spans: liveSpans }
+          }
+          onReconciled?.(liveSpans.map(span => span.id))
+          if (!canCommit()) return null
+          // Never flip a stale remove into an append.
+          if (toggled.action !== 'add') return null
+          draft = verified.draft
+          toggled = applyMultiToggle(draft, value, suggestionId, liveSpans)
+        } else if (!canCommit()) {
           return null
         }
       }
+      wasEmpty = draft.length === 0
+      nextDraft = toggled.nextDraft
+      action = toggled.action
+      nextSpans = toggled.spans
+    } else if (draftPolicy !== 'replace') {
+      if (typeof host.composer.getDraft !== 'function') {
+        attempt.pending = null
+        host.notify?.({ kind: 'error', message: copy.draftReadUnavailable })
+        return null
+      }
+      const first = await readDraftWithTiming(sessionId, attempt, suggestionId)
+      if (!canCommit()) return null
+      if (typeof first.draft !== 'string') {
+        attempt.pending = null
+        host.notify?.({ kind: 'error', message: copy.insertionFailed })
+        return null
+      }
+      let draft = first.draft
+      const needsConfirm = snapshot => {
+        const trimmed = snapshot.trim()
+        if (!trimmed || trimmed === value) return false
+        return !(
+          clickConfirmation != null &&
+          attempt.pending === clickConfirmation &&
+          clickConfirmation.text === value &&
+          clickConfirmation.draft === snapshot &&
+          Date.now() < clickConfirmation.expires
+        )
+      }
+      if (needsConfirm(draft)) {
+        attempt.pending = { text: value, draft, expires: clickedAt + 5000 }
+        host.notify?.({ kind: 'info', message: copy.confirmReplace })
+        return null
+      }
+      if (first.slow) {
+        const verified = await readDraftWithTiming(sessionId, attempt, suggestionId)
+        if (!canCommit()) return null
+        if (verified.slow || typeof verified.draft !== 'string') {
+          attempt.pending = null
+          host.notify?.({ kind: 'error', message: copy.insertionFailed })
+          return null
+        }
+        if (needsConfirm(verified.draft)) {
+          attempt.pending = { text: value, draft: verified.draft, expires: clickedAt + 5000 }
+          host.notify?.({ kind: 'info', message: copy.confirmReplace })
+          return null
+        }
+        draft = verified.draft
+      }
+      wasEmpty = draft.length === 0
+    }
+    if (!canCommit()) return null
+    if (!writeLock) {
+      writeLock = reserveSessionLock(sessionWrites, writeKey)
+      if (writeLock.wait) {
+        await writeLock.wait
+        // Another write intervened after our getDraft snapshot; bail rather
+        // than overwriting a draft state this click never inspected.
+        return null
+      }
+      if (!canCommit()) return null
     }
     attempt.pending = null
+
     // Public SDK resolves this exact session, acknowledges the write and focuses
     // its visible composer. Never submit or fall back to private DOM events.
     if (await host.composer.setDraft(sessionId, nextDraft) !== true) {
-      if (isCurrent()) host.notify?.({ kind: 'error', message: copy.insertionFailed })
+      if (canCommit()) host.notify?.({ kind: 'error', message: copy.insertionFailed })
       return null
     }
     if (!isCurrent()) return null
-    if (wasEmpty && action === 'add' && nextDraft === value && predictionHandle != null) {
-      host.composer?.notePredictionFill?.(predictionHandle, value)
+    if (multiTrack) {
+      multiTrack.current = draftPolicy === 'toggle'
+        ? { draft: nextDraft, spans: nextSpans }
+        : { draft: null, spans: [] }
+    }
+    const activeHandle = predictionHandle && typeof predictionHandle === 'object' && 'current' in predictionHandle
+      ? predictionHandle.current
+      : predictionHandle
+    const previewMatchesValue = !publishedPreview ||
+      (Array.isArray(publishedPreview.current?.prompts) && publishedPreview.current.prompts.includes(value))
+    if (
+      wasEmpty &&
+      action === 'add' &&
+      nextDraft === value &&
+      activeHandle != null &&
+      (!isVisible || isVisible()) &&
+      previewMatchesValue
+    ) {
+      try {
+        void Promise.resolve(host.composer?.notePredictionFill?.(activeHandle, value)).catch(() => {})
+      } catch {}
     }
     const nextSelectedIds = draftPolicy === 'toggle'
-      ? selectedIdsFromDraft(nextDraft, suggestions)
+      ? nextSpans.map(span => span.id)
       : (suggestionId ? [suggestionId] : [])
     onApplied?.(nextSelectedIds, action)
     return { action, nextDraft, selectedIds: nextSelectedIds }
   } catch {
-    if (isCurrent()) host.notify?.({ kind: 'error', message: copy.insertionFailed })
+    if (isCurrent()) {
+      attempt.pending = null
+      if (draftPolicy === 'toggle' && !draftReadSucceeded) resetMultiTrack()
+      if (!isVisible || isVisible()) host.notify?.({ kind: 'error', message: copy.insertionFailed })
+    }
     return null
+  } finally {
+    writeLock?.release()
+    multiLock?.release()
   }
 }
 
@@ -650,32 +940,49 @@ function canFill() {
 }
 
 function SuggestionButton({
-  suggestion, index, pending, copy, sessionId, currentTurn, confirmation, preferences, onReturnFocus,
-  selected, tabActive, tabLabel, multiActive, selectedIds, suggestions, columns = 1, predictionHandle, onApplied
+  suggestion, index, pending, copy, sessionId, currentTurn, confirmation, multiTrack, preferences, onReturnFocus,
+  selected, tabActive, tabLabel, multiActive, suggestions, columns = 1, predictionHandle, publishedPreview, sessionWrites, writeScopeKey, isVisible, onReconciled, onApplied
 }) {
   const button = useRef(null)
+  const mounted = useRef(true)
   const fillTimer = useRef(null)
   const fillFrame = useRef(null)
   const [pulse, setPulse] = useState(null)
   const supported = canFill(preferences.draftPolicy)
   const active = Boolean(selected || tabActive)
-  useEffect(() => () => {
-    if (fillTimer.current) clearTimeout(fillTimer.current)
-    if (fillFrame.current != null && typeof globalThis.cancelAnimationFrame === 'function') {
-      globalThis.cancelAnimationFrame(fillFrame.current)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (fillTimer.current) {
+        clearTimeout(fillTimer.current)
+        fillTimer.current = null
+      }
+      if (fillFrame.current != null && typeof globalThis.cancelAnimationFrame === 'function') {
+        globalThis.cancelAnimationFrame(fillFrame.current)
+        fillFrame.current = null
+      }
     }
   }, [])
   const triggerPulse = kind => {
+    if (!mounted.current) return
     setPulse(null)
-    if (fillTimer.current) clearTimeout(fillTimer.current)
+    if (fillTimer.current) {
+      clearTimeout(fillTimer.current)
+      fillTimer.current = null
+    }
     if (fillFrame.current != null && typeof globalThis.cancelAnimationFrame === 'function') {
       globalThis.cancelAnimationFrame(fillFrame.current)
       fillFrame.current = null
     }
     const start = () => {
       fillFrame.current = null
+      if (!mounted.current) return
       setPulse(kind)
-      fillTimer.current = setTimeout(() => setPulse(null), 480)
+      fillTimer.current = setTimeout(() => {
+        fillTimer.current = null
+        if (mounted.current) setPulse(null)
+      }, 480)
     }
     if (typeof globalThis.requestAnimationFrame === 'function') {
       fillFrame.current = globalThis.requestAnimationFrame(start)
@@ -684,7 +991,10 @@ function SuggestionButton({
     }
   }
   const isTogglePolicy = preferences.draftPolicy === 'toggle'
-  const insertHint = copy.insertHints[preferences.draftPolicy] ?? copy.insertHints.toggle
+  const readRequiredMissing = preferences.draftPolicy !== 'replace' && typeof host.composer?.getDraft !== 'function'
+  const insertHint = readRequiredMissing
+    ? copy.draftReadUnavailable
+    : (copy.insertHints[preferences.draftPolicy] ?? copy.insertHints.toggle)
   const stateTag = selected
     ? jsxs('span', {
       'data-prediction-state': 'selected',
@@ -807,11 +1117,15 @@ function SuggestionButton({
           preferences.draftPolicy,
           {
             suggestionId: suggestion.id,
-            fallbackSelected: selectedIds,
-            suggestions,
+            multiTrack,
             predictionHandle,
+            publishedPreview,
+            sessionWrites,
+            writeScopeKey,
+            isVisible,
+            onReconciled,
             onApplied: (nextIds, action) => {
-              triggerPulse(action)
+              if (mounted.current && (!isVisible || isVisible())) triggerPulse(action)
               onApplied?.(nextIds)
             }
           }
@@ -1609,14 +1923,14 @@ function PredictionActionToggle({ settings }) {
   })
 }
 
-function PredictionSlot({ settings, cache, surfaces, inlineToggle }) {
+function PredictionSlot({ settings, cache, surfaces, sessionWrites, inlineToggle }) {
   const root = useRef(null), owner = useValue(surfaces.selected)
   useLayoutEffect(() => surfaces.mount(root.current), [surfaces])
   return jsxs('div', {
     ref: root, 'data-prediction-surface': '', style: { gridColumn: '1 / -1', minHeight: 1, width: '100%', minWidth: 0 },
     children: [
       jsx('style', { children: surfaceCSS }),
-      owner && owner === root.current ? jsx(ConversationGuidance, { settings, cache, surfaces, owner, inlineToggle }) : null
+      owner && owner === root.current ? jsx(ConversationGuidance, { settings, cache, surfaces, sessionWrites, owner, inlineToggle }) : null
     ]
   })
 }
@@ -1627,7 +1941,7 @@ function routedSession(primary, focused, owner, profile, connectionId) {
   return completeIdentity(owner?.profile, owner?.connectionId) && owner.profile === profile && owner.connectionId === connectionId ? focused : null
 }
 
-function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }) {
+function ConversationGuidance({ settings, cache, surfaces, sessionWrites, owner, inlineToggle }) {
   const enabled = useValue(settings.enabled)
   const preferences = useValue(settings.preferences)
   const parametersRevision = useValue(settings.parametersRevision)
@@ -1643,6 +1957,7 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
   const turnInFlight = composerBusy === true || awaitingResponse === true
   const tabSelection = useValue(host.composer?.predictionSelection ?? $unknownScope)
   const ownerScope = JSON.stringify([profile, connectionId])
+  const writeScopeKey = JSON.stringify([profile ?? null, connectionId ?? null, activeSessionId])
   const [uiLanguage, setUiLanguage] = useState(null)
   const copy = uiLanguage && uiLanguage.sessionId === activeSessionId && uiLanguage.ownerScope === ownerScope && uiLanguage.gateway === gateway
     ? COPY[uiLanguage.locale] : COPY.en
@@ -1650,18 +1965,46 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
   const generation = useRef(null)
   const inFlight = useRef(null)
   const confirmation = useRef({ pending: null })
+  const multiTrack = useRef({ draft: null, spans: [] })
   const predictionHandle = useRef(null)
+  const pendingTicket = useRef(null)
+  const attemptedTicket = useRef(null)
+  const publishedPreview = useRef({ sourceTicket: null, promptsKey: null, prompts: [] })
   const [selectedIds, setSelectedIds] = useState([])
   const [pendingCompletion, setPendingCompletion] = useState(null)
   const handledCompletion = useRef(null)
   const turnAssistantText = useRef(false)
-  const clearPreview = useCallback(() => {
-    const handle = predictionHandle.current
-    if (handle !== null) {
-      predictionHandle.current = null
-      host.composer?.clearPredictions?.(handle)
+  const clearSelection = useCallback(() => {
+    multiTrack.current = { draft: null, spans: [] }
+    setSelectedIds([])
+  }, [])
+  const syncSelectedIds = useCallback(nextIds => {
+    setSelectedIds(prev => (
+      prev.length === nextIds.length && prev.every((id, index) => id === nextIds[index])
+        ? prev
+        : nextIds
+    ))
+  }, [])
+  const clearPendingTicket = useCallback((target = null) => {
+    const pending = target ?? pendingTicket.current
+    if (pending == null) return
+    if (pendingTicket.current === pending) pendingTicket.current = null
+    if (predictionHandle.current !== pending) {
+      try { host.composer?.clearPredictions?.(pending) } catch {}
     }
   }, [])
+  const clearPublishedPreview = useCallback(() => {
+    const handle = predictionHandle.current
+    publishedPreview.current = { sourceTicket: null, promptsKey: null, prompts: [] }
+    if (handle !== null) {
+      predictionHandle.current = null
+      try { host.composer?.clearPredictions?.(handle) } catch {}
+    }
+  }, [])
+  const clearPreview = useCallback(() => {
+    clearPendingTicket()
+    clearPublishedPreview()
+  }, [clearPendingTicket, clearPublishedPreview])
 
   const ownsSession = useCallback(sessionId => Boolean(sessionId) && sessionId === activeSessionId && settings.enabled.get() &&
     surfaces.soleVisible() === owner && scopeKey() === ownerScope &&
@@ -1673,16 +2016,17 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const collapseForTurn = useCallback(() => {
+    cache.entries.delete(JSON.stringify([profile, connectionId, activeSessionId]))
     generation.current = null
     inFlight.current = null
-    confirmation.current = { pending: null }
+    resetAttempt(confirmation)
     turnAssistantText.current = false
     setPendingCompletion(null)
-    setSelectedIds([])
+    clearSelection()
     setSettingsOpen(false)
     clearPreview()
     $guidance.set({ sessionId: activeSessionId, loading: false, waiting: true, suggestions: [] })
-  }, [activeSessionId, clearPreview])
+  }, [activeSessionId, profile, connectionId, cache, clearPreview, clearSelection])
 
   const generate = useCallback(async (sessionId, force = false, retain = false) => {
     if (!ownsSession(sessionId)) return
@@ -1693,10 +2037,6 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
     const isCurrent = () => generation.current === request && ownsSession(sessionId) &&
       settings.parametersRevision.get() === revision
     const scoped = completeIdentity(profile, connectionId, sessionId)
-    const ticket = !manual && scoped && typeof host.composer?.beginPredictions === 'function'
-      ? host.composer.beginPredictions({ sessionId, profile, connectionId })
-      : null
-    const stateForRequest = { sessionId, ownerScope, gateway, request, revision, ticket }
     const key = JSON.stringify([profile, connectionId, sessionId])
     if (force) {
       // Invalidate before history RPC so a concurrent completion validating the
@@ -1704,9 +2044,28 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
       cache.entries.delete(key)
       inFlight.current = null
     }
-    confirmation.current = { pending: null }
-    setSelectedIds([])
-    if (typeof host.composer?.beginPredictions !== 'function') clearPreview()
+    const cachedBefore = !force ? cache.entries.get(key) : null
+    const mayReuseCache = Boolean(cachedBefore && cachedBefore.revision === revision)
+    const candidate = !force && inFlight.current?.revision === revision ? inFlight.current : null
+    if (!candidate) clearPendingTicket()
+
+    // Never acquire or retry after history starts: a newer publisher may own
+    // the composer by then. Unanticipated cache misses still get bottom rows.
+    let ticket = null
+    if (!candidate && !mayReuseCache && !manual && scoped && typeof host.composer?.beginPredictions === 'function') {
+      try {
+        const next = host.composer.beginPredictions({ sessionId, profile, connectionId })
+        if (next != null && typeof next !== 'boolean') {
+          ticket = next
+          pendingTicket.current = ticket
+        }
+      } catch {}
+    }
+
+    const stateBase = { sessionId, ownerScope, gateway, request, revision }
+    resetAttempt(confirmation)
+    clearSelection()
+    if (typeof host.composer?.beginPredictions !== 'function') clearPublishedPreview()
     trace('generate', `enabled=${settings.enabled.get()}`)
     const route = typeof profile === 'string' ? { profile } : {}
     const prior = $guidance.get()
@@ -1719,32 +2078,42 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
         : prior.refreshFrom)
       : null
     const held = sameView && !manual ? refreshFrom?.suggestions ?? (retain ? prior.suggestions : []) : []
-    let pendingState = { ...stateForRequest, loading: !manual, suggestions: held, refreshFrom }
+    let pendingState = { ...stateBase, ticket: null, loading: !manual, suggestions: held, refreshFrom }
     $guidance.set(pendingState)
 
     let pending = null
     let fallback = null
+    let resultTicket = ticket
+    const abandonIfStale = () => {
+      if (isCurrent()) return false
+      if (generation.current === request) clearPendingTicket(resultTicket)
+      return true
+    }
     const keepValidated = status => {
-      if (!isCurrent()) return
+      if (abandonIfStale()) return
+      // Never republish old fallback suggestions under a failed request's new ticket.
+      clearPendingTicket(resultTicket)
       const validated = fallback?.count === settings.preferences.get().count ? fallback : null
-      $guidance.set({ ...stateForRequest, ...validated, loading: false, suggestions: validated?.suggestions ?? [], failed: manual ? null : status })
+      $guidance.set({ ...stateBase, ...validated, ticket: null, loading: false, suggestions: validated?.suggestions ?? [], failed: manual ? null : status })
     }
     try {
       const history = await host.request('session.history', { ...route, session_id: sessionId })
-      if (!isCurrent()) return
+      if (abandonIfStale()) return
       const messages = Array.isArray(history?.messages) ? history.messages : []
       const userLanguage = latestUserLanguage(messages)
       setUiLanguage({ sessionId, ownerScope, gateway, locale: userLanguage === 'Chinese' ? 'zh-CN' : 'en' })
       const { count, language, trigger } = settings.preferences.get()
       if (manual || (!force && trigger === 'manual')) {
-        $guidance.set({ ...stateForRequest, loading: false, suggestions: [] })
+        clearPendingTicket(resultTicket)
+        $guidance.set({ ...stateBase, ticket: null, loading: false, suggestions: [] })
         return
       }
       const targetLanguage = language === 'zh' ? 'Chinese' : language === 'en' ? 'English' : userLanguage
       const turn = readTurn(messages, scoped)
       trace('history', `messages=${history?.messages?.length ?? 0} visibleChars=${turn?.conversation.length ?? 0}`)
       if (!turn) {
-        $guidance.set({ ...stateForRequest, loading: false, waiting: messages.some(m => m?.role === 'user' && messageText(m)), suggestions: [] })
+        clearPendingTicket(resultTicket)
+        $guidance.set({ ...stateBase, ticket: null, loading: false, waiting: messages.some(m => m?.role === 'user' && messageText(m)), suggestions: [] })
         return
       }
 
@@ -1758,10 +2127,14 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
       const cached = cache.entries.get(key)
       let suggestions, resultCount
       if (fingerprint && cached?.fingerprint === fingerprint && cached.revision === revision) {
+        // Cache hit: never publish cached results under a new request-scoped ticket.
+        clearPendingTicket(resultTicket)
+        resultTicket = null
         suggestions = cached.suggestions
         resultCount = cached.count
       } else {
-        if (!fingerprint || inFlight.current?.fingerprint !== fingerprint || inFlight.current?.revision !== revision) {
+        if (!fingerprint || candidate?.fingerprint !== fingerprint || candidate.rejected) {
+          if (candidate) clearPendingTicket()
           const previous = fallback?.suggestions.slice(0, 4) ?? []
           const exclusions = JSON.stringify(previous.map(({ prompt }) => prompt.slice(0, 160))).replace(/</g, '\\u003c')
           const result = host.request('llm.oneshot', {
@@ -1774,16 +2147,21 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
             max_tokens: predictionMaxTokens(count),
             temperature: 0.25
           }, 150000)
-          const entry = { fingerprint, result, count, revision, excluded: previous.map(({ prompt }) => suggestionKey(prompt)) }
+          const entry = { fingerprint, result, count, revision, excluded: previous.map(({ prompt }) => suggestionKey(prompt)), ticket: resultTicket }
+          pending = entry
           inFlight.current = entry
-          const clearEntry = () => {
+          // A newer history lookup can still use a settled success with its
+          // original ticket. Never recycle a rejection into the next request.
+          void Promise.resolve(result).catch(() => {
+            entry.rejected = true
             if (inFlight.current === entry) inFlight.current = null
-          }
-          Promise.resolve(result).then(clearEntry, clearEntry)
+          })
+        } else {
+          pending = candidate
+          resultTicket = candidate.ticket ?? null
         }
-        pending = inFlight.current
         const result = await pending.result
-        if (!isCurrent()) return
+        if (abandonIfStale()) return
         resultCount = pending.count
         const raw = result?.text ?? result
         suggestions = parseSuggestions(raw, resultCount, pending.excluded)
@@ -1808,17 +2186,17 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
       if (pendingState.suggestions.length && motionAllowed(owner.ownerDocument.defaultView)) {
         $guidance.set({ ...pendingState, phase: 'out' })
         await new Promise(resolve => setTimeout(resolve, 60))
-        if (!isCurrent()) return
+        if (abandonIfStale()) return
       }
-      $guidance.set({ ...stateForRequest, fingerprint, count: resultCount, loading: false, suggestions, phase: pendingState.suggestions.length ? 'in' : undefined })
+      $guidance.set({ ...stateBase, ticket: resultTicket, fingerprint, count: resultCount, loading: false, suggestions, phase: pendingState.suggestions.length ? 'in' : undefined })
     } catch (error) {
       const failure = monthlyQuotaExhausted(error) ? 'monthlyQuota' : 'failed'
       trace('failure', failure)
       keepValidated(failure)
     } finally {
-      if (pending && inFlight.current === pending) inFlight.current = null
+      if (generation.current === request) inFlight.current = null
     }
-  }, [settings, profile, connectionId, ownerScope, ownsSession, cache, clearPreview, owner])
+  }, [settings, profile, connectionId, ownerScope, ownsSession, cache, clearPendingTicket, clearPublishedPreview, clearSelection, owner])
 
   useEffect(() => {
     if (cache.gateway !== gateway || cache.connectionId !== connectionId) {
@@ -1839,7 +2217,7 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
 
     if (!paramOnly) {
       turnAssistantText.current = false
-      setSelectedIds([])
+      clearSelection()
       setPendingCompletion(null)
       $guidance.set({ sessionId: activeSessionId, loading: false, suggestions: [] })
     }
@@ -1853,10 +2231,11 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
       // Invalidate pending generation on session switch, hot reload or disable.
       generation.current = null
       inFlight.current = null
-      confirmation.current = { pending: null }
+      resetAttempt(confirmation)
+      multiTrack.current = { draft: null, spans: [] }
       clearPreview()
     }
-  }, [activeSessionId, enabled, generate, clearPreview, gateway, connectionId, ownerScope, cache, parametersRevision])
+  }, [activeSessionId, enabled, generate, clearPreview, clearSelection, gateway, connectionId, ownerScope, cache, parametersRevision])
 
   const currentTurn = useCallback(() => state.request != null && state.request === generation.current &&
     state.revision === settings.parametersRevision.get() &&
@@ -1864,9 +2243,19 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
     [state, activeSessionId, ownerScope, gateway, ownsSession, settings])
 
   useEffect(() => {
-    confirmation.current = { pending: null }
-    setSelectedIds([])
-  }, [preferences.draftPolicy])
+    resetAttempt(confirmation)
+    clearSelection()
+  }, [preferences.draftPolicy, clearSelection])
+
+  useEffect(() => {
+    const { pending, read } = confirmation.current
+    const visible = $guidance.get().suggestions.slice(0, preferences.count)
+    if (read && !visible.some(item => item.id === read.id)) read.cancel()
+    if (!pending) return
+    if (!visible.some(item => item.prompt === pending.text)) {
+      confirmation.current.pending = null
+    }
+  }, [preferences.count])
 
   useEffect(() => {
     if (turnInFlight) collapseForTurn()
@@ -1885,30 +2274,64 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
     // A declined publication must not lose ownership of an earlier handle.
     if (completeIdentity(activeSessionId, profile, connectionId) && currentTurn() && !state.loading && suggestions.length) {
       const prompts = suggestions.map(suggestion => suggestion.prompt)
+      const promptsKey = JSON.stringify(prompts)
       let handle = null
       if (typeof host.composer?.beginPredictions === 'function') {
-        if (state.ticket != null && predictionHandle.current === state.ticket) {
-          handle = state.ticket
-        } else if (state.ticket != null && host.composer.setPredictions?.(state.ticket, prompts) === true) {
-          handle = state.ticket
+        if (state.ticket != null && attemptedTicket.current === state.ticket) {
+          if (predictionHandle.current != null && publishedPreview.current.sourceTicket === state.ticket) {
+            if (publishedPreview.current.promptsKey === promptsKey) {
+              handle = predictionHandle.current
+            } else {
+              // Visible count changed without regenerating: never acquire a new handle
+              // for an old result; clear the stale preview handle, keep bottom rows
+              // clickable, and wait for the next generation/refresh.
+              clearPublishedPreview()
+            }
+          }
+        } else if (state.ticket != null && pendingTicket.current === state.ticket) {
+          attemptedTicket.current = state.ticket
+          let accepted = false
+          try {
+            accepted = host.composer.setPredictions?.(state.ticket, prompts) === true
+          } catch {}
+          if (accepted) {
+            pendingTicket.current = null
+            handle = state.ticket
+          } else {
+            clearPendingTicket(state.ticket)
+          }
+        } else {
+          clearPublishedPreview()
         }
       } else {
-        handle = host.composer?.setPredictions?.({
+        const rawHandle = host.composer?.setPredictions?.({
           sessionId: activeSessionId,
           profile,
           connectionId,
           suggestions: prompts
         })
+        handle = rawHandle != null && typeof rawHandle !== 'boolean' ? rawHandle : null
       }
       if (handle != null && handle !== predictionHandle.current) {
-        clearPreview()
+        clearPublishedPreview()
         predictionHandle.current = handle
+        publishedPreview.current = {
+          sourceTicket: typeof host.composer?.beginPredictions === 'function' ? state.ticket : null,
+          promptsKey,
+          prompts
+        }
+      } else if (handle != null && handle === predictionHandle.current) {
+        publishedPreview.current = {
+          ...publishedPreview.current,
+          promptsKey,
+          prompts
+        }
       }
       trace('published', `count=${suggestions.length} nativePreview=${typeof host.composer?.setPredictions === 'function'}`)
     } else {
-      clearPreview()
+      clearPublishedPreview()
     }
-  }, [activeSessionId, profile, connectionId, currentTurn, state, clearPreview, preferences.count])
+  }, [activeSessionId, profile, connectionId, currentTurn, state, clearPublishedPreview, clearPendingTicket, preferences.count])
 
   useEffect(
     () =>
@@ -1973,14 +2396,14 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
           (status === 'complete' && payloadHasText) ||
           (status === 'interrupted' && payload.paused !== true && (payloadHasText || hadStreamText))
         if (!shouldGenerate) return
-        setSelectedIds([])
+        clearSelection()
         if (host.state.busy?.get() === true || host.state.awaitingResponse?.get() === true) {
           setPendingCompletion({ sessionId })
         } else {
           void generate(sessionId)
         }
       }),
-    [generate, ownsSession]
+    [generate, ownsSession, clearSelection]
   )
 
   const current = enabled && currentTurn()
@@ -1996,9 +2419,9 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
   const refresh = useCallback(() => {
     if (!ownsSession(activeSessionId) || $guidance.get().loading) return
     haptic('tap')
-    setSelectedIds([])
+    clearSelection()
     void generate(activeSessionId, true)
-  }, [activeSessionId, ownsSession, generate])
+  }, [activeSessionId, ownsSession, generate, clearSelection])
 
   // Tab/Shift+Tab are native focus traversal. We never inspect or intercept
   // the composer, its completion menus or any other part of the host UI.
@@ -2271,7 +2694,7 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
           haptic('tap')
           generation.current = null
           inFlight.current = null
-          confirmation.current = { pending: null }
+          resetAttempt(confirmation)
           settings.setEnabled(!settings.enabled.get())
           $guidance.set({ sessionId: activeSessionId, loading: false, suggestions: [] })
           clearPreview()
@@ -2373,15 +2796,19 @@ function ConversationGuidance({ settings, cache, surfaces, owner, inlineToggle }
           const isTabActive = !isSelected && Boolean(tabActiveKey && normalizePromptLine(suggestion.prompt) === tabActiveKey)
           return jsx(SuggestionButton, {
             suggestion, index, pending: displayLoading, copy, sessionId: activeSessionId,
-            currentTurn, confirmation, preferences, onReturnFocus: returnFromCard,
+            currentTurn, confirmation, multiTrack, preferences, onReturnFocus: returnFromCard,
             selected: isSelected,
             tabActive: isTabActive,
             tabLabel: tabBadgeLabel,
             multiActive: visibleSelectedIds.length > 0,
-            selectedIds: visibleSelectedIds,
             suggestions,
             columns: columnCount,
-            predictionHandle: predictionHandle.current,
+            predictionHandle,
+            publishedPreview,
+            sessionWrites,
+            writeScopeKey,
+            isVisible: () => $guidance.get().suggestions.slice(0, settings.preferences.get().count).some(item => item.id === suggestion.id),
+            onReconciled: syncSelectedIds,
             onApplied: setSelectedIds
           }, suggestion.id)
         })
@@ -2447,9 +2874,10 @@ export default {
   register(ctx) {
     const area = COMPOSER_AREAS.bottom
     const inlineToggle = Boolean(COMPOSER_AREAS.actions)
-    trace('loaded', `0.5.0 slot=${area} inlineToggle=${inlineToggle} layout=borderless motion=fluid-relay`)
+    trace('loaded', `0.5.1 slot=${area} inlineToggle=${inlineToggle} layout=borderless motion=fluid-relay`)
     const cache = { entries: new Map(), gateway: null }
     const surfaces = createSurfaces()
+    const sessionWrites = new Map()
     const storedSettings = ctx.storage.get(SETTINGS_KEY, null)
     const initialPreferences = sanitizeSettings(storedSettings)
     if (storedSettings && typeof storedSettings === 'object' && isLegacySettings(storedSettings)) {
@@ -2502,7 +2930,7 @@ export default {
       id: 'suggestions',
       area,
       order: 20,
-      render: () => jsx(PredictionSlot, { settings, cache, surfaces, inlineToggle })
+      render: () => jsx(PredictionSlot, { settings, cache, surfaces, sessionWrites, inlineToggle })
     })
   }
 }
