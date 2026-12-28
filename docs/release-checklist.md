@@ -2,9 +2,19 @@
 
 [简体中文](release-checklist.zh-CN.md) · [README](../README.md)
 
-**Status:** 0.1.0 published and indexed in the official Hermes Plugin Catalog (`plugin-catalog/composer-predictions.yaml`, merged in `NousResearch/hermes-agent#157436`). Checked items below record automated verification and publication milestones; PR #151206 host-preview items apply only to future hosts containing that PR.
+**Status:** Released through `0.5.0` (official Hermes Plugin Catalog entry `plugin-catalog/composer-predictions.yaml`, originally merged in `NousResearch/hermes-agent#157436`). Checked items below record automated, isolated Electron E2E, and publication verification; PR #151206 host-preview items apply only to hosts containing that PR.
 
-## Local candidate gates
+## v0.5.0 release gates
+
+- [x] Version bumped to `0.5.0` in `plugin.yaml`, `package.json`, `package-lock.json`, and `plugin.js` loaded trace; `desktop/plugin.js` rebuilt byte-identically (`npm run build`).
+- [x] `npm run check`: **158/158** passing (borderless 3-item 1-col default, click multi-select & re-click unpick, v2 settings migration, send-to-collapse, interrupted-with-visible-text regeneration, fluid relay stagger & 420ms 4-item unmount window, policy-aware EN/ZH copy, inner-content click pulse, request-scoped Tab handshake, resilient JSON & quota handling, isolated installer tests).
+- [x] Real Chromium CSS/motion probe: verified zero narrow-pane padding indent, zero `resolve`/`swap-in` replay after click/unpick pulse cleanup, and unchanged fluid suction transition timing.
+- [x] `hermes plugins validate . --json`: **13/13** checks passed (`security scan: safe`, `verdict: portable`) and saved to `docs/official-validation.json`.
+- [x] Bilingual READMEs, CHANGELOG, compatibility docs, validation log, and synthetic showcase screenshots/GIFs synced to `v0.5.0` with no private paths, history, credentials, or user screenshots.
+- [x] Isolated real Electron Hermes Desktop E2E (`P0-1` through `P0-6`, final `54e04681...` build, PR #151206 host + scripted provider): passed send-to-collapse (`0px` net footprint) & reply repopup, hand-typed prefix + click multi-select / re-click unpick / zero flicker / zero auto-send, partial-text vs reasoning-only Stop branches, Confirm 5-second overwrite guard & dynamic copy, native `Tab` / `Shift+Tab` / `Escape` cycling, and `prefers-reduced-motion: reduce` instant snap with zero console/page errors.
+- [x] Commit, push, tag `v0.5.0`, publish GitHub Release, and submit official catalog update PR.
+
+## Local candidate gates (v0.1.0 baseline)
 
 - [x] Root `plugin.yaml`: version `0.1.0`, ID/name `conversation-guidance`, conservative SemVer floor `>=0.23.0`, empty backend capabilities/env; catalog draft matches.
 - [x] Root `plugin.js` is sole source; `npm run build` copies to `desktop/plugin.js`; `npm run check` verifies byte identity and syntax. Drift test fails on a deliberately stale sandbox copy.

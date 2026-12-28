@@ -2,6 +2,16 @@
 
 This records actual local candidate-preparation commands, not a public release or live-window acceptance. 本页为真实本地命令证据，不代表公开发布或真实窗口验收。
 
+## v0.5.0
+
+- `npm run build`: synced root `plugin.js` → `desktop/plugin.js` (`SHA-256: 54e04681d2a77dca6ece870fd0fb2ea38db82b767444476eabfdf2f7bc4d724a`).
+- `npm run check`: artifact byte-identity check, `node --check` syntax checks, real React/jsdom behavior tests and isolated installer CLI tests. **158 tests, 158 pass, 0 fail, 0 skipped**.
+- Additional v0.5.0 behavior coverage: borderless `3-item 1-col` defaults, click multi-select & re-click removal (including multi-line prompts and hand-typed draft preservation), v0.4 → v2 settings migration, send-to-collapse (`busy`/`awaitingResponse`/`message.start`), interrupted replies with visible assistant text vs empty/paused interrupts, single/multi-column row-first stagger delays, 4-item `420ms` collapse window, policy-aware bilingual hints/tooltips/badges, inner chip-content click/unpick pulse stability, request-scoped `beginPredictions`/`setPredictions`/`notePredictionFill` + `predictionSelection` underline sync, dynamic token budgets, JSON syntax recovery, and localized quota errors.
+- Real Chromium CSS/motion probe (Playwright): verified `320px` narrow-pane `paddingLeft: 0px`, click/unpick cleanup after `480ms` with zero `resolve`/`swap-in` animation replay, and fluid suction transition (`grid-template-rows 0.32s cubic-bezier(0.55, 0, 0.15, 1) 0.03s`).
+- Isolated real Electron Hermes Desktop E2E (`P0-1` through `P0-6`, final `54e04681...` artifact, PR #151206 host + scripted provider, zero console/page errors, strict temp `HERMES_HOME` / `userData` isolation): verified borderless 3-item 1-col popup (`136/68/0ms` enter, `0/52/104ms` exit), rAF-sampled smooth send-to-collapse to `0px` net footprint (`height: 1px; margin-top: -1px`) and reply repopup; hand-typed prefix + click multi-select + re-click unpick with `0` entrance replays, `minChipOpacity: 1`, and `0` auto-sends; mid-stream Stop with visible partial text triggering fresh suggestions vs reasoning-only Stop staying collapsed (`0` `llm.oneshot` calls); Confirm mode 5-second overwrite guard + second-click replacement + policy-synced hints/badges; native `Tab` / `Shift+Tab` / `Escape` cycling (`Tab · 1/3` → `Tab · 2/3`); and `prefers-reduced-motion: reduce` instant `0s` / `none` transitions.
+- `hermes plugins validate . --json`: **Exit 0; 13/13 checks passed, 0 failures, 1 expected manifest-only warning** (`security scan: safe`, `desktop surface: stays inside the plugin SDK surface`, `verdict: portable`). Output saved in [official-validation.json](official-validation.json).
+- Verification scope: automated unit/installer tests, Playwright Chromium probes, official validator, and isolated Electron Desktop E2E all passed on the final `54e04681...` artifact; synthetic data was used for all public showcase assets.
+
 ## v0.2.0
 
 `npm run check`: 104 passed, 0 failed, 0 skipped. `hermes plugins validate . --json`: passed. These are automated checks, not live Desktop visual acceptance.

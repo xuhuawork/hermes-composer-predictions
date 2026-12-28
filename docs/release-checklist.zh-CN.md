@@ -2,9 +2,19 @@
 
 [English](release-checklist.md) · [README](../README.zh-CN.md)
 
-**状态：** 0.1.0 已公开发布并正式收录至 Hermes 官方插件目录（`plugin-catalog/composer-predictions.yaml`，合并于 `NousResearch/hermes-agent#157436`）。下方记录自动化验证与上架节点；涉及 PR #151206 的框内预览项仅适用于未来包含该 PR 的宿主版本。
+**状态：** 已发布至 `0.5.0`（官方插件目录 `plugin-catalog/composer-predictions.yaml`，首次合并于 `NousResearch/hermes-agent#157436`）。下方分别记录自动化验收、隔离 Electron 实测与发布节点；涉及 PR #151206 的框内预览项仅适用于包含该 PR 的宿主版本。
 
-## 本地候选门槛
+## v0.5.0 发布门槛
+
+- [x] 版本号同步升级至 `0.5.0`（`plugin.yaml`、`package.json`、`package-lock.json` 与 `plugin.js` 启动日志），并通过 `npm run build` 生成逐字节一致的 `desktop/plugin.js`。
+- [x] `npm run check`：**158/158** 全部通过（极简无框 3 条单列默认、连点多选/再点取消、v2 设置迁移、发送即收起、中途停止有正文续弹、水银吸合与逐行/多列错峰、`420ms` 4 条卸载窗口、三模式中英文联动文案、内层点击脉冲防闪跳、两阶段原生 Tab 握手、JSON 容错与配额本地化、隔离安装器单测）。
+- [x] 真实 Chromium 样式与动效校验：确认窄窗无左缩进、点击/取消脉冲清理后零 `resolve`/`swap-in` 重播、水银吸合曲线保持一致。
+- [x] `hermes plugins validate . --json`：**13/13** 全部通过（`security scan: safe`，`verdict: portable`），结果已刷新至 `docs/official-validation.json`。
+- [x] 双语 README、CHANGELOG、兼容性说明、验证记录及合成数据展示截图/动图已同步至 `v0.5.0`，不含私人路径、历史、凭据或真实用户截图。
+- [x] 隔离真实 Electron Hermes Desktop 窗口验收（`P0-1` 至 `P0-6`，终版 `54e04681...` 构建，含 PR #151206 宿主 + 脚本化 provider，零控制台/页面报错）：验证发送即平滑收起（净占位 `0px`）与回复复弹、手打前缀 + 连点多选/复点取消/零闪跳/零自动发送、有正文停止续弹 vs 仅思考无正文停止保持收起、「确认」模式 5 秒防误覆盖与文案联动、原生 `Tab` / `Shift+Tab` / `Esc` 循环，以及 `prefers-reduced-motion: reduce` 零延迟直切。
+- [x] 提交、推送、打 `v0.5.0` 标签、发布 GitHub Release 并提交官方插件目录更新 PR。
+
+## 本地候选门槛（v0.1.0 基线）
 
 - [x] 根目录 `plugin.yaml`：版本 `0.1.0`、ID/name `conversation-guidance`、保守 SemVer 基线 `>=0.23.0`、空后端 capabilities/env；目录草案一致。
 - [x] 根目录 `plugin.js` 唯一源码，`npm run build` 复制到 `desktop/plugin.js`；`npm run check` 验证字节一致和语法。沙盒故意制造漂移时检查失败。

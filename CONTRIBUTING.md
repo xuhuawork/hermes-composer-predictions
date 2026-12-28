@@ -19,8 +19,8 @@ Root `plugin.js` is the sole source; build its plain-text `desktop/plugin.js` ca
 ### Preserve these contracts
 
 - Keep runtime ID `conversation-guidance` and existing settings stable.
-- Selection replaces an editable draft through standard `setDraft` and never sends. Missing API means disabled controls and an upgrade hint, not private DOM/events.
-- Preserve the approved thin-border glass style and readable full-prompt tooltips; do not redesign it incidentally.
+- Selection updates an editable draft through standard `setDraft` and never sends (`Multi` default combines lines and removes on re-click; `Confirm` enforces the 5s two-click guard; `Replace` replaces directly). Missing API means disabled controls and an upgrade hint, not private DOM/events.
+- Preserve the borderless minimal style (`v0.5.0+`: zero boxes, active/Tab gradient bottom underline, subtle hover/focus glider, and readable full-prompt tooltips); do not redesign it incidentally.
 - Keep English and Simplified Chinese UI/docs equivalent. Interface locale does not select the conversation language.
 - Use `composer_predictions` with `session_id`; model routing belongs to the backend, not a plugin model picker.
 - Preserve context limits, enable-state persistence, stale-result guards, and session-scoped cleanup. Do not claim cancellation of issued requests or secret redaction.
@@ -44,8 +44,8 @@ Do not include private paths, history, credentials, or user screenshots in examp
 ### 必须保留的约定
 
 - 保持运行时 ID `conversation-guidance` 和已有设置稳定。
-- 通过标准 `setDraft` 替换可编辑草稿，绝不发送。缺少接口时禁用控件并提示升级，不使用私有 DOM/事件回退。
-- 保留已批准的细边框玻璃质感与完整提示的可读性，不夹带视觉重设计。
+- 通过标准 `setDraft` 更新可编辑草稿，绝不发送（默认「多选」按行拼接并支持再点取消，「确认」走 5 秒二次点击保护，「替换」直接覆写）。缺少接口时禁用控件并提示升级，不使用私有 DOM/事件回退。
+- 保留 `v0.5.0+` 极简无框质感（无方框、选中/Tab 底部渐变细线、柔光下划线滑块与完整提示可读性），不夹带视觉重设计。
 - 英文、简体中文界面和文档保持一致；界面语言不决定对话语言。
 - 使用 `composer_predictions` 和 `session_id`；模型路由由后端负责，不增加插件模型选择器。
 - 保留上下文限制、开关持久化、过期结果防护和会话级清理；不得宣称能取消已发请求或自动脱敏。

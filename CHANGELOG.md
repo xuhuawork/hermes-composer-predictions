@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0 — 2026-12-28
+
+**Borderless Minimal Redesign, Click Multi-Select, Send-to-Collapse & Fluid Relay Motion — 极简无框视觉重构、默认连点多选、发送即收起与水银接力动效。**
+
+- **Borderless minimal 3-item 1-col default:** Retires boxed cards, numeric prefixes, and `⌥1`–`⌥4` badges in favor of a clean borderless single-column list (`count: 3, layout: 'single'` default for new installs; existing user preferences preserved). Active selections and keyboard/Tab focus render a crisp gradient bottom underline (`1.5px` glider) with subtle `✓ Selected` / `Tab · N/M` / `+ Add` state hints; removes stale narrow-pane (`<385px`) horizontal indent.
+- **Click multi-select (`Multi`) by default + policy-aware copy:** Clicking suggestions combines them cleanly line-by-line into the editable draft without overwriting hand-typed text, and clicking a selected item again removes it cleanly (including multi-line prompts). Retires standalone `Append` (`Multi / Confirm / Replace` remain), migrates legacy v0.4 `confirm`/`append` once to `toggle` (`SETTINGS_SCHEMA_VERSION = 2`) while preserving explicit v2 `confirm`/`replace` and all other preferences, and syncs bottom hints, hover tooltips, and badges per active draft policy. Never auto-sends.
+- **Send-to-collapse & interrupted-reply regeneration:** Immediately collapses the tray when sending a message (`busy`, `awaitingResponse`, or `message.start`) and pops fresh suggestions back up after the reply finishes. When a turn is stopped/interrupted mid-flight and already has visible assistant reply text (tracked across `message.delta`, `message.interim`, and non-hidden history), fresh suggestions generate once idle; empty or paused interrupts stay cleanly collapsed.
+- **Fluid suction + staggered relay motion (zero overshoot):** Opening uses a `420ms` critical-damped zero-overshoot fluid spring (`linear()` with cubic-bezier fallback) with bottom-up `68ms` row relay; closing hands off on the **same DOM node** with top-down `52ms` row relay, `320ms` feathered suction into the composer lip, and a `420ms` unmount window covering 4-item lists. Multi-column layouts relay row-first and left-to-right; click/unpick pulses run on inner `[data-prediction-chip-content]` so entrance/swap animations never replay. Full `prefers-reduced-motion: reduce` instant snap preserved.
+- **Request-scoped Tab preview & resilient generation:** Adopts two-phase `beginPredictions` → `setPredictions` → `notePredictionFill` and `predictionSelection` underline sync on supporting hosts while keeping legacy preview compatibility. Scales token budget (`1536 + count × 256`), recovers truncated/malformed JSON frames, and localizes explicit monthly quota exhaustion errors.
+- **Verification:** Expanded automated test suite to **158/158** passing tests (`npm run check`), real-Chromium animation/CSS checks, and **13/13** official `hermes plugins validate` checks (`security scan: safe`, `verdict: portable`).
+
+- **极简无框视觉与默认 `3 条 + 单列`：** 去掉厚重方框、数字编号与 `⌥1`–`⌥4` 快捷键角标，升级为贴合输入框的无框单列清单（新装默认 `3 条 + 单列`，老用户自定义偏好自动保留）。选中与键盘/Tab 当前项仅以底部渐变细线（`1.5px` 滑块）搭配克制的 `✓ 已选` / `Tab · N/M` / `+ 加入` 状态提示呈现，同时移除窄窗（`<385px`）残留的左缩进。
+- **默认连点多选 + 随策略联动文案：** 默认草稿模式升级为「多选」，连点多条按行拼入可编辑草稿并保留用户手打文本，再点同一条即可精准取消（支持多行提示词）。移除独立「追加」选项，保留 `多选 / 确认 / 替换`；通过 `SETTINGS_SCHEMA_VERSION = 2` 将旧版 v0.4 的 `confirm`/`append` 一次性迁移至 `toggle`，迁移后手动选择的「确认」或「替换」及其他偏好完整保留。底栏提示、悬停气泡与状态角标全部随当前模式动态联动，且始终绝不自动发送。
+- **发送即收起 + 中途停止有正文续弹：** 发出消息瞬间（`busy` / `awaitingResponse` / `message.start`）自动收起建议栏，回复结束后弹出新建议；若回复中途被停止且已产出可见正文（兼容 `message.delta` / `message.interim` 与可见历史），宿主空闲后同样会基于已有正文生成新建议，无正文或 `paused` 中断则保持收起。
+- **水银零回弹吸合 × 逐行接力动效：** 展开采用 `420ms` 临界阻尼零回弹曲线（支持 `linear()`，旧环境回退贝塞尔）配合自下而上 `68ms` 逐行接力；收起在**同一 DOM 节点**无缝接管，以自上而下 `52ms` 逐行接力与 `320ms` 羽化吸合滑回输入框边缘（`420ms` 卸载窗口覆盖 4 条清单）。多列布局按行接力、行内自左向右微错峰；点击/取消反馈拆到内层 `[data-prediction-chip-content]`，彻底杜绝清理后闪跳重播；系统开启「减弱动态效果」时保持零延迟直切。
+- **请求级原生 Tab 协议与鲁棒解析：** 支持新宿主 `beginPredictions` → `setPredictions` → `notePredictionFill` 握手及 `predictionSelection` 下划线联动，同时兼容旧宿主预览接口；升级按条数动态 token 预算（`1536 + count × 256`）、JSON 容错修复与月度配额耗尽本地化提示。
+- **自动化验证：** 单测与安装校验扩展至 **158/158** 全部通过（`npm run check`），完成真实 Chromium 动效与样式校验，官方 `hermes plugins validate` **13/13** 全绿（`security scan: safe`，`verdict: portable`）。
+
 ## 0.4.0 — 2026-12-09 (updated 2026-12-17)
 
 **Built for Hermes 1.0 (Portal Composer): Scoped 2D Glider, Tactile Sheen & Staggered Reveal, Inline Settings & Smooth FLIP Motion — 专为 Hermes 1.0 新版前端打造：纯 Slot 域内二维滑块、点击弹压扫光与错峰上浮展开、内嵌设置与 FLIP 丝滑切列。**

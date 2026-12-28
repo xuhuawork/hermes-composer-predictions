@@ -55,12 +55,24 @@ async function fixture(t, options = {}) {
   const storage = options.storage || new Map()
   const calls = [], previews = [], notifications = [], drafts = new Map([['session-1', 'existing draft']]), sends = [], insertions = [], events = new Map()
   const active = atom('session-1'), profile = atom('default'), connectionId = atom('local'), gateway = atom(options.gatewayState === undefined ? 'open' : options.gatewayState)
+  const busy = options.busy !== undefined ? atom(options.busy) : null
+  const awaitingResponse = options.awaitingResponse !== undefined ? atom(options.awaitingResponse) : null
+  const predictionSelection = options.predictionSelection !== undefined ? atom(options.predictionSelection) : null
   const state = { activeSessionId: active }
   if (options.optionalAtoms !== false) Object.assign(state, { profile, connectionId, gateway })
+  if (busy) state.busy = busy
+  if (awaitingResponse) state.awaitingResponse = awaitingResponse
   if (options.focused) Object.assign(state, { focusedSessionId: atom(options.focused), focusedSessionOwner: atom({ profile: 'default', connectionId: 'local' }) })
   const composer = {
     setDraft: async (...args) => { insertions.push(args); if (options.setDraft) return options.setDraft(...args); drafts.set(args[0], args[1]); return true },
-    setPredictions: data => {
+    setPredictions: (...args) => {
+      if (options.beginPredictions) {
+        const [handle, suggestions] = args
+        const accepted = options.setPredictions ? options.setPredictions(handle, suggestions) : true
+        previews.push(['set', suggestions, handle, accepted])
+        return accepted
+      }
+      const [data] = args
       const handle = options.setPredictions ? options.setPredictions(data) : Object.freeze({ ...data, revision: previews.length + 1 })
       previews.push(['set', data, handle])
       return handle
@@ -69,6 +81,9 @@ async function fixture(t, options = {}) {
     insert: (...args) => { throw new Error(`Legacy insertion must not be used: ${args}`) },
     send: (...args) => sends.push(args)
   }
+  if (options.beginPredictions) composer.beginPredictions = options.beginPredictions
+  if (predictionSelection) composer.predictionSelection = predictionSelection
+  if (options.notePredictionFill) composer.notePredictionFill = options.notePredictionFill
   if (options.getDraft) composer.getDraft = options.getDraft
   if (options.focusComposer) composer.focus = options.focusComposer
   if (options.noSetDraft) delete composer.setDraft
@@ -160,14 +175,18 @@ async function fixture(t, options = {}) {
     return event
   }
   return {
-    guidance: atoms[0], chipStyles, mountAnother, visible,
+    guidance: atoms[0], chipStyles, mountAnother, visible, busy, awaitingResponse, predictionSelection,
     host, active, profile, connectionId, gateway, storage, calls, previews, notifications, drafts, sends, insertions, events,
     exports: module.exports, contributions, settingsPages, mountSettings, keydown, act, unmount, remount: mount, document: dom.window.document,
     text: () => dom.window.document.body.textContent,
-    button: text => [...dom.window.document.querySelectorAll('button')].find(button => button.textContent === text),
+    button: text => [...dom.window.document.querySelectorAll('button')].find(button =>
+      (button.querySelector('[data-prediction-chip-text]')?.textContent ?? button.textContent) === text
+    ),
     click: async button => { if (!button) throw new Error('Expected button is absent'); await act(() => button.click()) },
     toggle: async () => act(() => dom.window.document.querySelector('[role="switch"]').click()),
-
+    start: async (overrides = {}) => act(() => { for (const callback of events.get('message.start') || []) callback({ session_id: active.get(), payload: {}, ...overrides }) }),
+    delta: async (text = 'Partial', overrides = {}) => act(() => { for (const callback of events.get('message.delta') || []) callback({ session_id: active.get(), payload: { text }, ...overrides }) }),
+    interim: async (text = 'Working...', overrides = {}) => act(() => { for (const callback of events.get('message.interim') || []) callback({ session_id: active.get(), payload: { text, already_streamed: false }, ...overrides }) }),
     complete: async (overrides = {}) => act(() => { for (const callback of events.get('message.complete') || []) callback({ session_id: active.get(), payload: { status: 'complete', text: 'done' }, ...overrides }) }),
     retry: async () => act(() => dom.window.document.querySelector('[aria-label="Regenerate predictions"], [aria-label="重新生成预测"]').click())
   }
